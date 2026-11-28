@@ -32,6 +32,15 @@ python bot/main.py
 
 Порт по умолчанию `8000` (`BOT_PORT`, затем `SERVER_PORT`/`PORT`).
 
+## Mini App
+
+Запуск приложения из бота — `docs/MINIAPP_TELEGRAM.md`. Кратко:
+
+- задайте `BOT_WEBAPP_URL=https://<домен>` (telegram открывает Mini App только по HTTPS);
+- бот сам ставит кнопку мини-приложения рядом с полем ввода (`setChatMenuButton`);
+- команда `/app` присылает кнопку запуска в чат;
+- на стороне API должен быть тот же `TELEGRAM_BOT_TOKEN` — им проверяется `initData`.
+
 ## BotHost
 
 ```powershell

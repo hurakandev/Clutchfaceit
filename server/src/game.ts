@@ -366,8 +366,23 @@ export class Game {
 
   handleBotText(telegramId: string, text: string): void {
     const t = text.trim();
-    if (!t.startsWith('/start')) return;
+    if (!t.startsWith('/')) return;
+    const [rawCommand] = t.split(/\s+/);
+    const command = rawCommand.slice(1).split('@')[0].toLowerCase();
     const payload = t.split(/\s+/)[1] ?? '';
+
+    // Запуск мини-приложения из бота: кнопка подставляется транспортом (BOT_WEBAPP_URL).
+    if (command === 'app') {
+      const user = this.upsertTelegramUser({ id: telegramId });
+      this.sendMessage(user.id, 'webapp', {
+        text: '🚀 CLUTCH.GG — мини-приложение: матчмейкинг, рейтинг, турниры и профиль.',
+        buttons: [[{ text: 'Открыть CLUTCH.GG', action: 'open' }]],
+      });
+      this.changed();
+      return;
+    }
+
+    if (command !== 'start') return;
     if (payload.startsWith('login_')) {
       const linkId = payload.slice('login_'.length);
       const link = this.loginLinkById(linkId);

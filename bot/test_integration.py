@@ -81,6 +81,21 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         self.assertEqual(sent[0]['method'], 'POST')
 
+    def test_help_handled_locally_in_integrated_mode(self):
+        self.calls.clear()
+        run(main.handle_update({'update_id': 9, 'message': {'text': '/help', 'from': {'id': 7}, 'chat': {'id': 7}}}))
+        backend = [call for call in self.calls if call['path'].startswith('/api/v1')]
+        self.assertEqual(backend, [], '/help обрабатывает сам бот, а не платформа')
+        telegram = [call for call in self.calls if 'sendMessage' in call['path']]
+        self.assertEqual(len(telegram), 1)
+        self.assertIn('/contact', telegram[0]['body'])
+
+    def test_app_command_forwarded_to_backend(self):
+        self.calls.clear()
+        run(main.handle_update({'update_id': 10, 'message': {'text': '/app', 'from': {'id': 42}, 'chat': {'id': 42}}}))
+        forwarded = [call for call in self.calls if call['path'].endswith('/bot/update')]
+        self.assertEqual(len(forwarded), 1, '/app отдаётся платформе (кнопка Mini App формируется там)')
+
     def test_standalone_mode_replies_locally(self):
         main.INTEGRATED = False
         self.calls.clear()

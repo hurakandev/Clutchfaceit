@@ -121,18 +121,37 @@ async def backend_api(method: str, path: str, payload: dict[str, Any] | None = N
     return response.json() if response.content else {}
 
 
+def webapp_button(text: str, url: str) -> dict[str, Any]:
+    """Кнопка запуска Mini App. Telegram принимает web_app только для HTTPS."""
+    if url.lower().startswith("https://"):
+        return {"text": text, "web_app": {"url": url}}
+    return {"text": text, "url": url}
+
+
+def menu_button_payload(url: str) -> dict[str, Any] | None:
+    """Кнопка Mini App рядом с полем ввода (setChatMenuButton)."""
+    if not url:
+        return None
+    if url.lower().startswith("https://"):
+        return {"type": "web_app", "text": BOT_NAME[:16] or "CLUTCH.GG", "web_app": {"url": url}}
+    return {"type": "default"}
+
+
 def keyboard_for(buttons: list[list[dict[str, str]]]) -> dict[str, Any] | None:
     rows: list[list[dict[str, Any]]] = []
     for row in buttons or []:
         keyboard_row: list[dict[str, Any]] = []
         for button in row:
             action = str(button.get("action", ""))
-            if action.startswith("url:"):
-                keyboard_row.append({"text": button.get("text", "Открыть"), "url": action[4:]})
+            text = str(button.get("text", "—"))
+            if action.startswith("web_app:"):
+                keyboard_row.append(webapp_button(text, action[len("web_app:") :]))
+            elif action.startswith("url:"):
+                keyboard_row.append({"text": text, "url": action[4:]})
             elif action == "open" and WEBAPP_URL:
-                keyboard_row.append({"text": button.get("text", "Открыть"), "url": WEBAPP_URL})
+                keyboard_row.append(webapp_button(text, WEBAPP_URL))
             else:
-                keyboard_row.append({"text": button.get("text", "—"), "callback_data": action[:64]})
+                keyboard_row.append({"text": text, "callback_data": action[:64]})
         if keyboard_row:
             rows.append(keyboard_row)
     return {"inline_keyboard": rows} if rows else None
@@ -141,11 +160,22 @@ def keyboard_for(buttons: list[list[dict[str, str]]]) -> dict[str, Any] | None:
 async def reply_locally(chat_id: int, text: str) -> None:
     payload: dict[str, Any] = {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
     if WEBAPP_URL:
-        payload["reply_markup"] = {"inline_keyboard": [[{"text": "Открыть CLUTCH.GG", "url": WEBAPP_URL}]]}
+        payload["reply_markup"] = {"inline_keyboard": [[webapp_button("Открыть CLUTCH.GG", WEBAPP_URL)]]}
     await telegram_api("sendMessage", payload)
 
 
 async def handle_update(update: dict[str, Any]) -> None:
+    message = update.get("message") or update.get("edited_message")
+    text = message.get("text") if isinstance(message, dict) else None
+    chat = message.get("chat") if isinstance(message, dict) else None
+
+    # Транспортные команды бота отвечаем сами (в том числе в integrated-режиме).
+    if isinstance(text, str) and isinstance(chat, dict) and isinstance(chat.get("id"), int):
+        command = command_name(text)
+        if command in ("help", "contact"):
+            await reply_locally(chat["id"], command_reply(command))
+            return
+
     if INTEGRATED:
         try:
             await backend_api("POST", "/bot/update", {"update": update})
@@ -153,11 +183,6 @@ async def handle_update(update: dict[str, Any]) -> None:
         except (httpx.HTTPError, ValueError):
             logger.exception("Backend did not accept update; falling back to local reply")
 
-    message = update.get("message") or update.get("edited_message")
-    if not isinstance(message, dict):
-        return
-    chat = message.get("chat")
-    text = message.get("text")
     if not isinstance(chat, dict) or not isinstance(chat.get("id"), int) or not isinstance(text, str):
         return
     command = command_name(text)
@@ -191,6 +216,19 @@ async def polling_loop() -> None:
                 )
                 initialized = True
                 logger.info("Telegram polling started (integrated=%s)", INTEGRATED)
+
+                # Кнопка запуска Mini App рядом с полем ввода (ТЗ: запуск приложения из бота).
+                menu = menu_button_payload(WEBAPP_URL)
+                if menu:
+                    await telegram_api("setChatMenuButton", {"menu_button": menu})
+                    logger.info("Кнопка Mini App настроена: %s", WEBAPP_URL)
+                elif WEBAPP_URL:
+                    logger.warning(
+                        "BOT_WEBAPP_URL=%s не начинается с https:// — Telegram не открывает Mini App по http",
+                        WEBAPP_URL,
+                    )
+                else:
+                    logger.info("BOT_WEBAPP_URL не задан: кнопка Mini App не настраивается")
 
             payload: dict[str, Any] = {"timeout": 30, "allowed_updates": ["message", "callback_query"]}
             if offset is not None:

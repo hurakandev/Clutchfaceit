@@ -55,6 +55,7 @@ npm run dev:all      # API :8787 + Web :5173 (+ бот, если задан TELE
 | `npm run bot:bundle` | ZIP для BotHost (`dist/bothost/clutchgg-bot.zip`) |
 | `npm run bot:check` | проверка токена и webhook |
 | `npm run bot:install` | зависимости Python-бота |
+| `/app` (в Telegram) | кнопка запуска Mini App |
 | `npm run bot:test` | юнит-тесты бота |
 | `npm test` | тесты платформы (Node) |
 | `npm run smoke` | живой прогон всех разделов против запущенного API |
@@ -70,6 +71,7 @@ npm run dev:all      # API :8787 + Web :5173 (+ бот, если задан TELE
 3. **Standalone**: без `BACKEND_INTERNAL_URL` бот отвечает сам (`/start`, `/help`, `/contact`).
 
 Развёртывание бота на BotHost: `npm run bot:bundle` и инструкция `docs/DEPLOY_BOTHOST.md`.
+Запуск Mini App из бота (HTTPS, кнопка меню, `/app`): `docs/MINIAPP_TELEGRAM.md`.
 
 В браузере http://localhost:5173 — локальный вход (dev). «Демо-режим» добавляет ботов в очередь,
 «Консоль бота» показывает сообщения бота и позволяет нажимать их кнопки.

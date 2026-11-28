@@ -1,7 +1,7 @@
 import unittest
 
 import main
-from main import command_name, command_reply, keyboard_for
+from main import command_name, command_reply, keyboard_for, menu_button_payload
 
 
 class BotCommandTests(unittest.TestCase):
@@ -45,6 +45,35 @@ class KeyboardTests(unittest.TestCase):
 
     def test_empty_buttons(self):
         self.assertIsNone(keyboard_for([]))
+
+    def test_webapp_buttons(self):
+        # https → кнопка запуска Mini App, http → обычная ссылка.
+        markup = keyboard_for(
+            [
+                [{'text': 'Открыть', 'action': 'web_app:https://clutch.gg'}],
+                [{'text': 'Плохой', 'action': 'web_app:http://localhost:5173'}],
+            ]
+        )
+        rows = markup['inline_keyboard']
+        self.assertEqual(rows[0][0]['web_app'], {'url': 'https://clutch.gg'})
+        self.assertEqual(rows[1][0]['url'], 'http://localhost:5173')
+
+    def test_open_action_uses_webapp_url(self):
+        original = main.WEBAPP_URL
+        try:
+            main.WEBAPP_URL = 'https://clutch.gg'
+            markup = keyboard_for([[{'text': 'Открыть CLUTCH.GG', 'action': 'open'}]])
+            self.assertEqual(markup['inline_keyboard'][0][0]['web_app'], {'url': 'https://clutch.gg'})
+        finally:
+            main.WEBAPP_URL = original
+
+    def test_menu_button_payload(self):
+        self.assertEqual(
+            menu_button_payload('https://clutch.gg'),
+            {'type': 'web_app', 'text': 'CLUTCH.GG', 'web_app': {'url': 'https://clutch.gg'}},
+        )
+        self.assertEqual(menu_button_payload('http://localhost:5173'), {'type': 'default'})
+        self.assertIsNone(menu_button_payload(''))
 
 
 if __name__ == '__main__':

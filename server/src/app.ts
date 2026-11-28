@@ -736,6 +736,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     return {
       messages: game.pendingOutbox(limit).map((message) => ({
         id: message.id,
+        kind: message.kind,
         telegramId: message.telegramId,
         text: message.text,
         buttons: message.buttons,
