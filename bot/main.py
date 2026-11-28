@@ -13,9 +13,13 @@
 * ``TELEGRAM_BOT_TOKEN`` — токен от @BotFather (обязательно)
 * ``BACKEND_INTERNAL_URL`` — адрес платформы, например ``http://127.0.0.1:8787``
 * ``BOT_SERVICE_KEY`` — сервисный ключ внутреннего API (``BOT_SERVICE_KEY`` на стороне API)
-* ``BOT_WEBAPP_URL`` — ссылка на приложение для кнопки «Открыть CLUTCH.GG»
+* ``BOT_WEBAPP_URL`` — ссылка на мини-приложение для кнопки «Открыть CLUTCH.GG»
+  (Telegram запускает мини-приложения только по HTTPS)
 * ``SUPPORT_URL``, ``BOT_NAME``, ``LOG_LEVEL``, ``PORT``/``SERVER_PORT``
 * ``BOT_PORT`` — порт HTTP-проверок бота (приоритетнее ``PORT``, чтобы не занять порт API)
+
+Локальные команды (``/app``, ``/help``, ``/diag``, ``/contact``) бот обрабатывает сам,
+остальные апдейты уходят в платформу.
 """
 
 from __future__ import annotations
@@ -56,6 +60,17 @@ OUTBOX_INTERVAL_SECONDS = float(os.getenv("BOT_OUTBOX_INTERVAL", "1.0"))
 
 INTEGRATED = bool(BACKEND_URL)
 
+# Команды бота: публикуются в меню Telegram при старте.
+COMMANDS: list[tuple[str, str]] = [
+    ("app", "Открыть CLUTCH.GG"),
+    ("start", "Начать работу"),
+    ("help", "Список команд"),
+    ("diag", "Состояние связи"),
+    ("contact", "Связаться с поддержкой"),
+]
+# Команды, которые транспорт обрабатывает сам и не отдаёт платформе.
+LOCAL_COMMANDS = {"app", "help", "diag", "contact"}
+
 logging.basicConfig(level=LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("clutch.telegram.bot")
 # httpx логирует полный URL запроса, а в нём токен бота — секрет в логи не пишем.
@@ -79,20 +94,50 @@ def command_reply(command: str) -> str:
         return (
             f"Добро пожаловать в {BOT_NAME}!\n\n"
             "Бот подключён к платформе: сюда приходят приглашения матчей, veto, коды комнат и результаты.\n"
+            "Приложение открывается кнопкой ниже или командой /app.\n"
             "Используйте /help, чтобы посмотреть команды."
         )
     if command == "help":
         return (
             "Доступные команды:\n"
+            "/app — открыть приложение CLUTCH.GG\n"
             "/start — начать работу и подключить аккаунт\n"
             "/help — список команд\n"
+            "/diag — состояние связи с платформой\n"
             "/contact — контакты поддержки"
         )
     if command == "contact":
         if SUPPORT_URL:
             return f"Связаться с поддержкой: {SUPPORT_URL}"
         return "Контакты поддержки пока не настроены."
+    if command == "diag":
+        return diagnostics()
+    if command == "app":
+        if not WEBAPP_URL:
+            return (
+                "Приложение ещё не подключено: на хостинге не задана переменная "
+                "BOT_WEBAPP_URL (нужен адрес вида https://…)."
+            )
+        if not WEBAPP_URL.lower().startswith("https://"):
+            return (
+                "Приложение не откроется: BOT_WEBAPP_URL должен начинаться с https:// "
+                "(Telegram не запускает мини-приложения по http)."
+            )
+        return "🚀 CLUTCH.GG — матчмейкинг, рейтинг, турниры и профиль. Открыть приложение:"
     return "Неизвестная команда. Используйте /help."
+
+
+def diagnostics() -> str:
+    backend = BACKEND_URL or "не задан (standalone-режим)"
+    webapp = WEBAPP_URL or "не задан"
+    return (
+        f"{BOT_NAME} · диагностика\n"
+        f"режим: {'integrated' if INTEGRATED else 'standalone'}\n"
+        f"backend: {backend}\n"
+        f"Mini App: {webapp}\n"
+        f"токен: {'задан' if BOT_TOKEN else 'НЕ задан'}\n"
+        f"команды: {', '.join('/' + name for name, _ in COMMANDS)}"
+    )
 
 
 async def telegram_api(method: str, payload: dict[str, Any]) -> Any:
@@ -169,10 +214,10 @@ async def handle_update(update: dict[str, Any]) -> None:
     text = message.get("text") if isinstance(message, dict) else None
     chat = message.get("chat") if isinstance(message, dict) else None
 
-    # Транспортные команды бота отвечаем сами (в том числе в integrated-режиме).
+    # Локальные команды бота (в том числе /app): отвечаем сами, платформу не дёргаем.
     if isinstance(text, str) and isinstance(chat, dict) and isinstance(chat.get("id"), int):
         command = command_name(text)
-        if command in ("help", "contact"):
+        if command in LOCAL_COMMANDS:
             await reply_locally(chat["id"], command_reply(command))
             return
 
@@ -208,9 +253,8 @@ async def polling_loop() -> None:
                     "setMyCommands",
                     {
                         "commands": [
-                            {"command": "start", "description": "Начать работу"},
-                            {"command": "help", "description": "Список команд"},
-                            {"command": "contact", "description": "Связаться с поддержкой"},
+                            {"command": name, "description": description}
+                            for name, description in COMMANDS
                         ]
                     },
                 )

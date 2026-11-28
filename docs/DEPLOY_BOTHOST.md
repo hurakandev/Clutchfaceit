@@ -6,7 +6,7 @@
 npm run bot:bundle
 ```
 
-Результат: `dist/bothost/clutchgg-bot.zip` (и распакованная папка `dist/bothost/clutchgg-bot/`).
+Результат: `build/bothost/clutchgg-bot.zip` (и распакованная папка `build/bothost/clutchgg-bot/`).
 Внутри: `server.py`, `main.py`, `requirements.txt`, `Procfile`, `.env.example`, `README.md`.
 Секретов в архиве нет.
 

@@ -19,9 +19,11 @@ class BackendIntegrationTests(unittest.TestCase):
         self.original_backend = main.BACKEND_URL
         self.original_key = main.SERVICE_KEY
         self.original_integrated = main.INTEGRATED
+        self.original_webapp = main.WEBAPP_URL
         main.BACKEND_URL = 'http://backend.test'
         main.SERVICE_KEY = 'service-key'
         main.INTEGRATED = True
+        main.WEBAPP_URL = 'https://clutch.gg'
 
         def handler(request: httpx.Request) -> httpx.Response:
             self.calls.append(
@@ -57,6 +59,7 @@ class BackendIntegrationTests(unittest.TestCase):
         main.BACKEND_URL = self.original_backend
         main.SERVICE_KEY = self.original_key
         main.INTEGRATED = self.original_integrated
+        main.WEBAPP_URL = self.original_webapp
 
     def test_update_forwarded_to_backend(self):
         run(main.handle_update({'update_id': 1, 'message': {'text': '/start login_abc', 'from': {'id': 42}, 'chat': {'id': 42}}}))
@@ -90,11 +93,21 @@ class BackendIntegrationTests(unittest.TestCase):
         self.assertEqual(len(telegram), 1)
         self.assertIn('/contact', telegram[0]['body'])
 
-    def test_app_command_forwarded_to_backend(self):
+    def test_app_command_handled_locally(self):
         self.calls.clear()
         run(main.handle_update({'update_id': 10, 'message': {'text': '/app', 'from': {'id': 42}, 'chat': {'id': 42}}}))
-        forwarded = [call for call in self.calls if call['path'].endswith('/bot/update')]
-        self.assertEqual(len(forwarded), 1, '/app отдаётся платформе (кнопка Mini App формируется там)')
+        backend = [call for call in self.calls if call['path'].startswith('/api/v1')]
+        self.assertEqual(backend, [], '/app отдаёт транспорт: кнопка Mini App из BOT_WEBAPP_URL')
+        telegram = [call for call in self.calls if 'sendMessage' in call['path']]
+        self.assertEqual(len(telegram), 1)
+        self.assertIn('Открыть приложение', telegram[0]['body'])
+
+    def test_diag_command_handled_locally(self):
+        self.calls.clear()
+        run(main.handle_update({'update_id': 11, 'message': {'text': '/diag', 'from': {'id': 42}, 'chat': {'id': 42}}}))
+        telegram = [call for call in self.calls if 'sendMessage' in call['path']]
+        self.assertEqual(len(telegram), 1)
+        self.assertIn('диагностика', telegram[0]['body'])
 
     def test_standalone_mode_replies_locally(self):
         main.INTEGRATED = False

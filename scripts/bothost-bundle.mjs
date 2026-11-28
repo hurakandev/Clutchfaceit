@@ -1,8 +1,8 @@
 /**
- * Сборка комплекта бота для BotHost: ZIP, где main.py лежит в корне приложения.
+ * Сборка комплекта бота для BotHost: ZIP, где server.py и main.py лежат в корне приложения.
  *
  * Запуск: npm run bot:bundle
- * Итог:   dist/bothost/bot-main.py, requirements.txt, .env.example, README.md и ZIP рядом.
+ * Итог:   build/bothost/clutchgg-bot.zip (папка build не пересекается с dist от Vite)
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const root = process.cwd();
 const botDir = path.join(root, 'bot');
-const outDir = path.join(root, 'dist', 'bothost');
+const outDir = path.join(root, 'build', 'bothost');
 const stageDir = path.join(outDir, 'clutchgg-bot');
 const zipPath = path.join(outDir, 'clutchgg-bot.zip');
 

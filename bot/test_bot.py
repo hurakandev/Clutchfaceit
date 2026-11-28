@@ -25,6 +25,28 @@ class BotCommandTests(unittest.TestCase):
         finally:
             main.SUPPORT_URL = original
 
+    def test_app_command_with_and_without_webapp_url(self):
+        original = main.WEBAPP_URL
+        try:
+            main.WEBAPP_URL = 'https://clutch.gg'
+            self.assertIn('Открыть приложение', command_reply('app'))
+            main.WEBAPP_URL = 'http://localhost:5173'
+            self.assertIn('https://', command_reply('app'))
+            main.WEBAPP_URL = ''
+            self.assertIn('BOT_WEBAPP_URL', command_reply('app'))
+        finally:
+            main.WEBAPP_URL = original
+
+    def test_commands_menu_contains_app(self):
+        names = [name for name, _ in main.COMMANDS]
+        self.assertIn('app', names)
+        self.assertIn('diag', names)
+
+    def test_diagnostics(self):
+        text = main.diagnostics()
+        self.assertIn('режим:', text)
+        self.assertIn('Mini App:', text)
+
     def test_unknown_command(self):
         self.assertIn('Неизвестная команда', command_reply('unknown'))
 

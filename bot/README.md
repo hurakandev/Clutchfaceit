@@ -44,7 +44,7 @@ python bot/main.py
 ## BotHost
 
 ```powershell
-npm run bot:bundle        # dist/bothost/clutchgg-bot.zip, main.py в корне
+npm run bot:bundle        # build/bothost/clutchgg-bot.zip, main.py в корне
 ```
 
 Пошагово: `docs/DEPLOY_BOTHOST.md`.

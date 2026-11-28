@@ -52,7 +52,7 @@ npm run dev:all      # API :8787 + Web :5173 (+ бот, если задан TELE
 | `npm run dev:api` | только API (`server/src/index.ts`) |
 | `npm run dev` / `dev:web` | только Mini App (Vite, проксирует `/api` на :8787) |
 | `npm run bot` | только Telegram-бот (`bot/main.py`) |
-| `npm run bot:bundle` | ZIP для BotHost (`dist/bothost/clutchgg-bot.zip`) |
+| `npm run bot:bundle` | ZIP для BotHost (`build/bothost/clutchgg-bot.zip`) |
 | `npm run bot:check` | проверка токена и webhook |
 | `npm run bot:install` | зависимости Python-бота |
 | `/app` (в Telegram) | кнопка запуска Mini App |
