@@ -1,0 +1,12 @@
+node_modules/
+dist/
+server/data/
+server/src/generated/
+*.log
+.env
+.env.local
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
