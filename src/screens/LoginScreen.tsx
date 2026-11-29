@@ -68,6 +68,13 @@ export default function LoginScreen({ config, onAuthed }: Props) {
         Соревновательная платформа Counter Flame. Вход и игровые сценарии работают через Telegram-бота.
       </p>
 
+      <section className="card" style={{ fontSize: 12, opacity: 0.85 }}>
+        <div className="card-head">Диагностика входа</div>
+        <div>Telegram WebApp: {typeof window.Telegram?.WebApp !== 'undefined' ? 'обнаружен' : 'НЕТ'}</div>
+        <div>initData: {(window.Telegram?.WebApp?.initData?.length ?? 0) > 0 ? `есть (${window.Telegram?.WebApp?.initData?.length} симв.)` : 'ПУСТОЙ'}</div>
+        <div>токен в браузере: {localStorage.getItem('clutch.token') ? 'есть' : 'нет'}</div>
+      </section>
+
       <section className="card">
         <div className="card-head">Вход через Telegram</div>
         {!link && (
