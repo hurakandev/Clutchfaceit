@@ -66,10 +66,11 @@ COMMANDS: list[tuple[str, str]] = [
     ("start", "Начать работу"),
     ("help", "Список команд"),
     ("diag", "Состояние связи"),
+    ("myid", "Ваш Telegram ID"),
     ("contact", "Связаться с поддержкой"),
 ]
 # Команды, которые транспорт обрабатывает сам и не отдаёт платформе.
-LOCAL_COMMANDS = {"app", "help", "diag", "contact"}
+LOCAL_COMMANDS = {"app", "help", "diag", "myid", "contact"}
 
 logging.basicConfig(level=LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("clutch.telegram.bot")
@@ -89,7 +90,7 @@ def command_name(text: str) -> str | None:
     return first[1:].split("@", maxsplit=1)[0].lower()
 
 
-def command_reply(command: str) -> str:
+def command_reply(command: str, chat_id: int | None = None) -> str:
     if command == "start":
         return (
             f"Добро пожаловать в {BOT_NAME}!\n\n"
@@ -104,7 +105,15 @@ def command_reply(command: str) -> str:
             "/start — начать работу и подключить аккаунт\n"
             "/help — список команд\n"
             "/diag — состояние связи с платформой\n"
+            "/myid — ваш Telegram ID (нужен для ADMIN_IDS/OWNER_IDS)\n"
             "/contact — контакты поддержки"
+        )
+    if command == "myid":
+        if chat_id is None:
+            return "Telegram ID недоступен."
+        return (
+            f"Ваш Telegram ID: <code>{chat_id}</code>\n\n"
+            "Этот ID используйте в переменных ADMIN_IDS / OWNER_IDS на стороне API."
         )
     if command == "contact":
         if SUPPORT_URL:
@@ -218,7 +227,7 @@ async def handle_update(update: dict[str, Any]) -> None:
     if isinstance(text, str) and isinstance(chat, dict) and isinstance(chat.get("id"), int):
         command = command_name(text)
         if command in LOCAL_COMMANDS:
-            await reply_locally(chat["id"], command_reply(command))
+            await reply_locally(chat["id"], command_reply(command, chat["id"]))
             return
 
     if INTEGRATED:
@@ -233,7 +242,7 @@ async def handle_update(update: dict[str, Any]) -> None:
     command = command_name(text)
     if command is None:
         return
-    await reply_locally(chat["id"], command_reply(command))
+    await reply_locally(chat["id"], command_reply(command, chat["id"]))
 
 
 async def polling_loop() -> None:
