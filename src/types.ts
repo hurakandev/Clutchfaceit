@@ -17,6 +17,7 @@ export interface PlayerView {
   userId: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
   isCaptain: boolean;
   isHost: boolean;
   isMe: boolean;

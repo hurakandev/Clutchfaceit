@@ -1609,7 +1609,10 @@ export class Game {
             playersInQueue: this.db.queue.filter((q) => q.mode === entry.mode).reduce((s, q) => s + q.userIds.length, 0),
           }
         : null,
-      match: match ? toMatchView(match, userId, now) : null,
+      match: match ? toMatchView(match, userId, now, (id) => {
+        const u = this.userById(id);
+        return u?.avatarUploadId ? `/api/v1/uploads/${u.avatarUploadId}` : null;
+      }) : null,
     };
   }
 

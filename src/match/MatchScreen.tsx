@@ -803,6 +803,9 @@ function RosterColumn({
           role={p.userId && !p.isMe && onOpenProfile ? 'button' : undefined}
         >
           <span className="roster-name">
+            <span className="roster-avatar">
+              {p.avatarUrl ? <img src={p.avatarUrl} alt="" /> : p.nickname.slice(0, 1).toUpperCase()}
+            </span>
             {p.isCaptain && <span title="Капитан">👑 </span>}
             {p.nickname}
             {p.isHost && <span className="host-tag">HOST</span>}

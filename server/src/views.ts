@@ -5,6 +5,7 @@ export interface PlayerView {
   userId: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
   isCaptain: boolean;
   isHost: boolean;
   isMe: boolean;
@@ -132,7 +133,12 @@ export function captainOfTurn(match: Match): MatchPlayer | null {
   return captainOf(match.players, turnSideOf(match));
 }
 
-export function toMatchView(match: Match, userId: string | null, now: number): MatchView {
+export function toMatchView(
+  match: Match,
+  userId: string | null,
+  now: number,
+  avatarOf?: (userId: string) => string | null,
+): MatchView {
   const me = userId ? match.players.find((p) => p.userId === userId) ?? null : null;
   const ctCaptain = captainOf(match.players, 'ct');
   const tCaptain = captainOf(match.players, 't');
@@ -153,8 +159,8 @@ export function toMatchView(match: Match, userId: string | null, now: number): M
     maps: match.maps,
     bans: match.bans.map((b) => ({ map: b.map, side: b.side, auto: b.auto })),
     sides: {
-      ct: match.players.filter((p) => p.side === 'ct').map((p) => toPlayerView(p, match, userId ?? null, ctCaptain)),
-      t: match.players.filter((p) => p.side === 't').map((p) => toPlayerView(p, match, userId ?? null, tCaptain)),
+      ct: match.players.filter((p) => p.side === 'ct').map((p) => toPlayerView(p, match, userId ?? null, ctCaptain, avatarOf)),
+      t: match.players.filter((p) => p.side === 't').map((p) => toPlayerView(p, match, userId ?? null, tCaptain, avatarOf)),
     },
     hostNickname: match.players.find((p) => p.userId === match.hostUserId)?.nickname ?? null,
     hostUserId: match.hostUserId,
@@ -225,11 +231,18 @@ export function toMatchView(match: Match, userId: string | null, now: number): M
   };
 }
 
-function toPlayerView(p: MatchPlayer, match: Match, meId: string | null, captain: MatchPlayer | null): PlayerView {
+function toPlayerView(
+  p: MatchPlayer,
+  match: Match,
+  meId: string | null,
+  captain: MatchPlayer | null,
+  avatarOf?: (userId: string) => string | null,
+): PlayerView {
   return {
     userId: p.userId,
     nickname: p.nickname,
     elo: p.elo,
+    avatarUrl: avatarOf ? avatarOf(p.userId) : null,
     isCaptain: captain?.userId === p.userId,
     isHost: match.hostUserId === p.userId,
     isMe: meId === p.userId,
