@@ -2,7 +2,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DEFAULT_DURATIONS, type AppOptions, type Config, type Durations } from './config';
-import { GameError, badRequest, forbidden, unauthorized } from './errors';
+import { GameError, badRequest, forbidden, notFound, unauthorized } from './errors';
 import { Game } from './game';
 import {
   Router,
@@ -16,6 +16,7 @@ import {
 } from './http';
 import { Store, newId, sleep } from './infra';
 import { ITEM_CATALOG, itemById, rarityColor } from './items';
+import { BackupService } from './backups';
 import { buildCallbackData, parseUnsignedInitData, verifyInitData } from './telegram';
 import { emptyDb, type BotMessage, type Db, type Role, type UploadKind, type User, type UserSettings } from './types';
 import { createPrismaStore, prismaAvailable } from './store/prisma-store';
@@ -26,6 +27,7 @@ export interface AppHandle {
   game: Game;
   store: Persistence<Db>;
   config: Config & { devMode: boolean; botUsername: string | null; driver: string; botTransport: 'node' | 'python' };
+  backups: BackupService | null;
   listen(port: number): Promise<number>;
   close(): Promise<void>;
   tick(): void;
@@ -55,6 +57,14 @@ export function createApp(opts: AppOptions = {}): AppHandle {
   const driver = requestedDriver === 'sql' && prismaAvailable() ? 'sql' : 'json';
   const store: Persistence<Db> =
     driver === 'sql' ? createPrismaStore(process.env.DATABASE_URL ?? '') : new Store<Db>(dataFile, emptyDb);
+
+  // Бэкапы (только с Postgres): gzip-снапшоты состояния, хранятся в отдельной таблице.
+  const backups = driver === 'sql'
+    ? new BackupService(() => store.data, {
+        url: process.env.DATABASE_URL ?? '',
+        log: (message) => console.warn(`[backup] ${message}`),
+      })
+    : null;
 
   const config = { durations, botToken, adminKey, devMode, botUsername, driver, botTransport };
 
@@ -124,6 +134,19 @@ export function createApp(opts: AppOptions = {}): AppHandle {
           }
         }, opts.tickMs ?? 250);
   timer?.unref?.();
+
+  // Расписание бэкапов: каждые 6 часов снимаем снапшот.
+  const backupTimer = backups
+    ? setInterval(() => {
+        void backups.create().catch((error: unknown) => console.error('[backup]', error));
+      }, 6 * 60 * 60_000)
+    : null;
+  backupTimer?.unref?.();
+  if (backups) {
+    // Первый снапшот — через минуту после старта.
+    const first = setTimeout(() => void backups.create().catch((error: unknown) => console.error('[backup]', error)), 60_000);
+    first.unref?.();
+  }
 
   // ------------------------------------------------------------------ роутер
 
@@ -777,6 +800,36 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     return { entries: store.data.auditLog.slice(0, limit) };
   });
 
+  // --- бэкапы (STAFF)
+
+  router.add('GET', '/api/v1/admin/backups', async (ctx) => {
+    requireStaff(ctx);
+    return { backups: backups ? await backups.list() : [] };
+  });
+
+  router.add('POST', '/api/v1/admin/backups', async (ctx) => {
+    requireStaff(ctx);
+    if (!backups) throw badRequest('BACKUPS_OFF', 'Бэкапы доступны только с PostgreSQL.');
+    const backup = await backups.create();
+    game.audit({ actorId: sessionUser(ctx)?.id ?? '', action: 'backup.create', targetType: 'backup', targetId: backup?.id ?? '' });
+    return { backup };
+  });
+
+  router.add('GET', '/api/v1/admin/backups/:id/download', async (ctx) => {
+    requireStaff(ctx);
+    if (!backups) throw badRequest('BACKUPS_OFF', 'Бэкапы доступны только с PostgreSQL.');
+    const found = await backups.get(ctx.params.id);
+    if (!found) throw notFound('BACKUP_NOT_FOUND', 'Бэкап не найден.');
+    ctx.res.writeHead(200, {
+      'Content-Type': 'application/gzip',
+      'Content-Disposition': `attachment; filename="clutch-backup-${found.meta.id}.json.gz"`,
+      'Content-Length': found.payload.length,
+      'X-Content-Type-Options': 'nosniff',
+    });
+    ctx.res.end(found.payload);
+    return undefined;
+  });
+
   router.add('GET', '/api/v1/admin/uploads', (ctx) => {
     requireStaff(ctx);
     return {
@@ -961,6 +1014,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     game,
     store,
     config,
+    backups,
     listen: async (port: number) => {
       await store.init();
       game.karma.recomputeAll();
@@ -975,6 +1029,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
       new Promise<void>((resolve) => {
         running = false;
         if (timer) clearInterval(timer);
+        if (backupTimer) clearInterval(backupTimer);
         for (const sockets of clients.values()) for (const res of sockets) res.end();
         void store.close().finally(() => server.close(() => resolve()));
       }),

@@ -273,3 +273,13 @@ model AuditLogEntry {
   @@index([targetType, targetId])
   @@map("audit_log")
 }
+
+model Backup {
+  id        String @id
+  createdAt BigInt
+  size      Int
+  payload   Bytes
+
+  @@index([createdAt])
+  @@map("backups")
+}
