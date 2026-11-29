@@ -341,6 +341,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     return { match: game.currentMatch(user.id) ? game.snapshot(user.id).match : null };
   });
   router.add('GET', '/api/v1/players', (ctx) => ({ players: game.directory(requireUser(ctx).id) }));
+  router.add('GET', '/api/v1/players/:id', (ctx) => ({ player: game.playerProfile(requireUser(ctx).id, ctx.params.id) }));
 
   // --- SSE
 

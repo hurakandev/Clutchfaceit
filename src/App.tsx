@@ -10,6 +10,7 @@ import ProfileScreen from './screens/ProfileScreen';
 import { FriendsScreen, MessagesScreen } from './screens/SocialScreens';
 import TournamentsScreen from './screens/TournamentsScreen';
 import BotConsole from './screens/BotConsole';
+import PlayerProfileScreen from './screens/PlayerProfileScreen';
 import type { AppConfigView, HistoryItem, Snapshot } from './types';
 
 type Tab = 'home' | 'matches' | 'profile' | 'tournaments';
@@ -57,6 +58,7 @@ export default function App() {
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [dmTarget, setDmTarget] = useState<string | null>(null);
+  const [viewPlayerId, setViewPlayerId] = useState<string | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [bellOpen, setBellOpen] = useState(false);
@@ -381,6 +383,7 @@ export default function App() {
             setMinimized(false);
             if (!match) void loadState();
           }}
+          onOpenProfile={(userId) => setViewPlayerId(userId)}
         />
       )}
 
@@ -393,11 +396,25 @@ export default function App() {
       {friendsOpen && (
         <FriendsScreen
           onClose={() => setFriendsOpen(false)}
+          onOpenProfile={(id) => setViewPlayerId(id)}
           onOpenDialog={(id) => {
             setFriendsOpen(false);
             setDmTarget(id);
             setMessagesOpen(true);
           }}
+        />
+      )}
+
+      {viewPlayerId && (
+        <PlayerProfileScreen
+          playerId={viewPlayerId}
+          onClose={() => setViewPlayerId(null)}
+          onMessage={(friendId) => {
+            setViewPlayerId(null);
+            setDmTarget(friendId);
+            setMessagesOpen(true);
+          }}
+          onRefreshSocial={() => void refreshSocial()}
         />
       )}
 

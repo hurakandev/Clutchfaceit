@@ -10,7 +10,15 @@ const KARMA_COLOR: Record<string, string> = {
   NEW: '#9CA3AF',
 };
 
-export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; onOpenDialog: (id: string) => void }) {
+export function FriendsScreen({
+  onClose,
+  onOpenDialog,
+  onOpenProfile,
+}: {
+  onClose: () => void;
+  onOpenDialog: (id: string) => void;
+  onOpenProfile: (id: string) => void;
+}) {
   const [data, setData] = useState<FriendsResponse | null>(null);
   const [tab, setTab] = useState<'list' | 'requests' | 'search'>('list');
   const [query, setQuery] = useState('');
@@ -92,7 +100,7 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
               </div>
             )}
             {data?.friends.map((friend: FriendView) => (
-              <div key={friend.id} className="list-row">
+              <div key={friend.id} className="list-row link-row" onClick={() => onOpenProfile(friend.id)} role="button">
                 <div className="avatar sm">
                   {friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.nickname.slice(0, 1).toUpperCase()}
                 </div>
@@ -107,10 +115,22 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
                   </div>
                 </div>
                 <div className="row-gap">
-                  <button className="btn btn-small" onClick={() => onOpenDialog(friend.id)}>
+                  <button
+                    className="btn btn-small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDialog(friend.id);
+                    }}
+                  >
                     Написать
                   </button>
-                  <button className="btn btn-small btn-danger" onClick={() => void run(() => api.removeFriend(friend.id))}>
+                  <button
+                    className="btn btn-small btn-danger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void run(() => api.removeFriend(friend.id));
+                    }}
+                  >
                     Удалить
                   </button>
                 </div>
@@ -163,7 +183,7 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
               </button>
             </div>
             {results.map((player) => (
-              <div key={player.id} className="list-row">
+              <div key={player.id} className="list-row link-row" onClick={() => onOpenProfile(player.id)} role="button">
                 <div className="avatar sm">
                   {player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : player.nickname.slice(0, 1).toUpperCase()}
                 </div>
@@ -175,14 +195,26 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
                   </div>
                 </div>
                 {player.relationship === 'NONE' && (
-                  <button className="btn btn-small" onClick={() => void run(() => api.sendFriendRequest(player.id))}>
+                  <button
+                    className="btn btn-small"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void run(() => api.sendFriendRequest(player.id));
+                    }}
+                  >
                     Добавить
                   </button>
                 )}
                 {player.relationship === 'FRIEND' && <span className="chip">друзья</span>}
                 {player.relationship === 'OUTGOING' && <span className="chip">заявка отправлена</span>}
                 {player.relationship === 'INCOMING' && (
-                  <button className="btn btn-small btn-primary" onClick={() => void run(() => api.sendFriendRequest(player.id))}>
+                  <button
+                    className="btn btn-small btn-primary"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void run(() => api.sendFriendRequest(player.id));
+                    }}
+                  >
                     Принять заявку
                   </button>
                 )}

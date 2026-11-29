@@ -203,6 +203,27 @@ export interface InventoryView {
 
 export type Relationship = 'SELF' | 'FRIEND' | 'INCOMING' | 'OUTGOING' | 'NONE';
 
+export interface PlayerProfileView {
+  id: string;
+  nickname: string;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  bio: string | null;
+  elo: number;
+  bestElo: number;
+  level: string;
+  levelColor: string;
+  stats: Record<Mode, { played: number; wins: number; losses: number }>;
+  karma: KarmaSummaryView;
+  online: boolean;
+  isBot: boolean;
+  role: string;
+  status: string;
+  relationship: Relationship;
+  friends: number;
+  history: HistoryItem[];
+}
+
 export interface FriendView {
   id: string;
   nickname: string;

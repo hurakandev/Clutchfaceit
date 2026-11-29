@@ -11,6 +11,7 @@ interface Props {
   onMinimize: () => void;
   onDismiss: () => void;
   onCancelSearch: () => void;
+  onOpenProfile?: (userId: string) => void;
 }
 
 const PHASE_TITLE: Record<string, string> = {
@@ -59,7 +60,7 @@ function PhaseSteps({ phase }: { phase: string }) {
   );
 }
 
-export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, onDismiss, onCancelSearch }: Props) {
+export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, onDismiss, onCancelSearch, onOpenProfile }: Props) {
   const now = useNow(250) + offset;
   const [error, setError] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -115,6 +116,7 @@ export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, 
           secLeft={secLeft ?? 0}
           onBan={(map) => run(() => api.ban(match.id, map))}
           error={error}
+          onOpenProfile={onOpenProfile}
         />
       )}
 
@@ -124,6 +126,7 @@ export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, 
           secLeft={secLeft ?? 0}
           onPublish={(code) => run(() => api.publishRoom(match.id, code))}
           error={error}
+          onOpenProfile={onOpenProfile}
         />
       )}
 
@@ -135,6 +138,7 @@ export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, 
           onConfirm={() => run(() => api.confirmResult(match.id))}
           onLeave={() => run(() => api.leave(match.id))}
           error={error}
+          onOpenProfile={onOpenProfile}
         />
       )}
 
@@ -297,11 +301,13 @@ function VetoPanel({
   secLeft,
   onBan,
   error,
+  onOpenProfile,
 }: {
   match: MatchView;
   secLeft: number;
   onBan: (map: string) => void;
   error: string | null;
+  onOpenProfile?: (userId: string) => void;
 }) {
   const turnSide = match.bans.length % 2 === 0 ? 'ct' : 't';
   const turnCaptain = match.sides[turnSide].find((p) => p.isCaptain);
@@ -313,7 +319,7 @@ function VetoPanel({
         </strong>
         <span className="timer-small timer-danger">{secLeft}с</span>
       </div>
-      <Rosters match={match} />
+      <Rosters match={match} onOpenProfile={onOpenProfile} />
       <div className="map-grid">
         {match.maps.map((map) => {
           const ban = match.bans.find((b) => b.map === map);
@@ -347,11 +353,13 @@ function RoomPanel({
   secLeft,
   onPublish,
   error,
+  onOpenProfile,
 }: {
   match: MatchView;
   secLeft: number;
   onPublish: (code: string) => void;
   error: string | null;
+  onOpenProfile?: (userId: string) => void;
 }) {
   const [code, setCode] = useState('CLUTCH-');
   const isHost = match.me?.isHost && match.me?.canPublishRoom;
@@ -394,7 +402,7 @@ function RoomPanel({
             <div className="muted tiny">Карта</div>
             <div className="map-title">{match.map}</div>
           </div>
-          <Rosters match={match} />
+          <Rosters match={match} onOpenProfile={onOpenProfile} />
           <div className="box-line center">
             <div className="muted small">Хост ({match.hostNickname}) создаёт комнату…</div>
             <div className="timer-small">Ожидание кода · {mmss(secLeft)}</div>
@@ -413,6 +421,7 @@ function LivePanel({
   onConfirm,
   onLeave,
   error,
+  onOpenProfile,
 }: {
   match: MatchView;
   secLeft: number | null;
@@ -420,6 +429,7 @@ function LivePanel({
   onConfirm: () => void;
   onLeave: () => void;
   error: string | null;
+  onOpenProfile?: (userId: string) => void;
 }) {
   return (
     <section className="step">
@@ -433,7 +443,7 @@ function LivePanel({
           <strong className="accent code">{match.roomCode}</strong>
         </div>
       </div>
-      <Rosters match={match} />
+      <Rosters match={match} onOpenProfile={onOpenProfile} />
       {error && <p className="error small">{error}</p>}
       {match.me?.canConfirmOpponent && match.opponentSubmission && (
         <div className="box-line">
@@ -756,17 +766,25 @@ function LeaveButton({ onLeave }: { onLeave: () => void }) {
   );
 }
 
-function Rosters({ match }: { match: MatchView }) {
+function Rosters({ match, onOpenProfile }: { match: MatchView; onOpenProfile?: (userId: string) => void }) {
   return (
     <div className={`rosters${match.mode === '1v1' ? ' rosters-vs' : ''}`}>
-      <RosterColumn match={match} side="ct" />
+      <RosterColumn match={match} side="ct" onOpenProfile={onOpenProfile} />
       {match.mode === '1v1' && <div className="vs">VS</div>}
-      <RosterColumn match={match} side="t" />
+      <RosterColumn match={match} side="t" onOpenProfile={onOpenProfile} />
     </div>
   );
 }
 
-function RosterColumn({ match, side }: { match: MatchView; side: Side }) {
+function RosterColumn({
+  match,
+  side,
+  onOpenProfile,
+}: {
+  match: MatchView;
+  side: Side;
+  onOpenProfile?: (userId: string) => void;
+}) {
   const players: PlayerView[] = match.sides[side];
   const captain = players.find((p) => p.isCaptain);
   return (
@@ -775,7 +793,15 @@ function RosterColumn({ match, side }: { match: MatchView; side: Side }) {
         {match.mode === '5v5' ? `${side.toUpperCase()} — TEAM ${captain?.nickname ?? ''}` : side.toUpperCase()}
       </div>
       {players.map((p) => (
-        <div key={p.userId} className={p.isMe ? 'roster-row me' : 'roster-row'}>
+        <div
+          key={p.userId}
+          className={`roster-row${p.isMe ? ' me' : ''}${p.userId && !p.isMe && onOpenProfile ? ' clickable' : ''}`}
+          onClick={() => {
+            if (p.isMe || !onOpenProfile) return;
+            onOpenProfile(p.userId);
+          }}
+          role={p.userId && !p.isMe && onOpenProfile ? 'button' : undefined}
+        >
           <span className="roster-name">
             {p.isCaptain && <span title="Капитан">👑 </span>}
             {p.nickname}

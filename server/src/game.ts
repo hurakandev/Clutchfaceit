@@ -1638,4 +1638,31 @@ export class Game {
     }
     return out.sort((a, b) => b.playedAt - a.playedAt).slice(0, 50);
   }
+
+  /** Публичный профиль другого игрока (ТЗ п. 5.1): аватар, баннер, ELO, карма, история. */
+  playerProfile(meId: string, targetId: string) {
+    const target = this.userById(targetId);
+    if (!target) throw notFound('PLAYER_NOT_FOUND', 'Игрок не найден.');
+    const level = getLevel(target.elo);
+    return {
+      id: target.id,
+      nickname: target.nickname,
+      avatarUrl: target.avatarUploadId ? `/api/v1/uploads/${target.avatarUploadId}` : null,
+      bannerUrl: target.bannerUploadId ? `/api/v1/uploads/${target.bannerUploadId}` : null,
+      bio: target.bio ?? null,
+      elo: target.elo,
+      bestElo: target.bestElo,
+      level: level.label,
+      levelColor: level.color,
+      stats: target.stats,
+      karma: target.karma,
+      online: this.now() - target.lastSeenAt < 5 * 60_000 || target.isBot,
+      isBot: target.isBot,
+      role: target.role,
+      status: accountStatus(target, this.db.sanctions, this.now()),
+      relationship: meId === targetId ? 'SELF' : this.social.relationship(meId, targetId),
+      friends: this.social.friends(targetId).length,
+      history: this.history(targetId).slice(0, 10),
+    };
+  }
 }
