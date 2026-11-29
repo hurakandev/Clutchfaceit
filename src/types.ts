@@ -101,6 +101,7 @@ export interface MeView {
   avatarUrl: string | null;
   bannerUrl: string | null;
   bio: string | null;
+  nicknameChanges: number;
   karma: KarmaSummaryView;
   cooldownUntil: number;
   inQueue: Mode | null;

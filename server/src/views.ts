@@ -89,6 +89,7 @@ export interface MeView {
   avatarUrl: string | null;
   bannerUrl: string | null;
   bio: string | null;
+  nicknameChanges: number;
   karma: KarmaSummary;
   cooldownUntil: number;
   inQueue: Mode | null;
@@ -255,6 +256,7 @@ export function toMeView(
     avatarUrl: user.avatarUploadId ? `/api/v1/uploads/${user.avatarUploadId}` : null,
     bannerUrl: user.bannerUploadId ? `/api/v1/uploads/${user.bannerUploadId}` : null,
     bio: user.bio ?? null,
+    nicknameChanges: user.nicknameChanges ?? 0,
     karma: user.karma,
     cooldownUntil: user.cooldownUntil,
     inQueue: opts.queueMode,

@@ -62,6 +62,7 @@ const LEAVE_EARLY_COOLDOWN_MS = 6 * 60 * 60_000;
 const LEAVE_MATCH_COOLDOWN_MS = 12 * 60 * 60_000;
 const ONLINE_WINDOW_MS = 5 * 60_000;
 const ACCEPT_MISS_WINDOW_MS = 24 * 60 * 60_000;
+const NICKNAME_CHANGE_LIMIT = 3;
 
 const BOT_NICKNAMES = [
   'ak1ra', 'frost', 'zeus_jr', 'm0nk', 'raven', 'b1t', 'kenzo', 'drift', 'oxy', 'skyline',
@@ -495,6 +496,28 @@ export class Game {
     if (patch.bio !== undefined) user.bio = patch.bio;
     if (patch.avatarUploadId !== undefined) user.avatarUploadId = patch.avatarUploadId;
     if (patch.bannerUploadId !== undefined) user.bannerUploadId = patch.bannerUploadId;
+    this.changed();
+    return user;
+  }
+
+  /** Смена никнейма: лимит 3 изменения на аккаунт, никнейм 2–24 символа, уникальный. */
+  changeNickname(userId: string, nickname: string): User {
+    const user = this.requireUser(userId);
+    const next = nickname.trim();
+    if (next.length < 2 || next.length > 24) {
+      throw badRequest('BAD_NICKNAME', 'Никнейм: 2–24 символа.');
+    }
+    if (next.toLowerCase() === user.nickname.toLowerCase()) return user;
+    const used = this.db.users.some(
+      (u) => u.id !== userId && !u.isBot && u.nickname.toLowerCase() === next.toLowerCase(),
+    );
+    if (used) throw conflict('NICKNAME_TAKEN', 'Этот никнейм уже занят.');
+    const changes = user.nicknameChanges ?? 0;
+    if (changes >= NICKNAME_CHANGE_LIMIT) {
+      throw conflict('NICKNAME_LIMIT', `Никнейм можно менять не более ${NICKNAME_CHANGE_LIMIT} раз.`);
+    }
+    user.nickname = next;
+    user.nicknameChanges = changes + 1;
     this.changed();
     return user;
   }

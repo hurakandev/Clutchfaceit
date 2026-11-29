@@ -34,6 +34,7 @@ model User {
   avatarUploadId String?
   bannerUploadId String?
   bio           String?
+  nicknameChanges Int    @default(0)
 
   @@index([role])
   @@index([lastSeenAt])

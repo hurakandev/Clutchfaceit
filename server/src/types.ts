@@ -63,6 +63,8 @@ export interface User {
   karma: KarmaSummary;
   /** Пользовательские настройки (уведомления, язык, тема). */
   settings?: UserSettings;
+  /** Сколько раз игрок менял никнейм (лимит — 3). */
+  nicknameChanges?: number;
   /** Кастомизация профиля: аватар, баннер, описание (ТЗ п. 5.1). */
   avatarUploadId?: string | null;
   bannerUploadId?: string | null;

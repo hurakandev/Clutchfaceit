@@ -59,6 +59,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       avatarUploadId: u.avatarUploadId ?? null,
       bannerUploadId: u.bannerUploadId ?? null,
       bio: u.bio ?? null,
+      nicknameChanges: u.nicknameChanges ?? 0,
     }),
     fromRow: (r) => ({
       id: r.id,
@@ -81,6 +82,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       avatarUploadId: r.avatarUploadId ?? undefined,
       bannerUploadId: r.bannerUploadId ?? undefined,
       bio: r.bio ?? undefined,
+      nicknameChanges: num(r.nicknameChanges),
     }),
   },
   {

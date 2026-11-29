@@ -92,7 +92,7 @@ export const api = {
   settings: () => request<{ settings: UserSettings }>('GET', '/settings'),
   updateSettings: (patch: Partial<UserSettings>) =>
     request<{ settings: UserSettings }>('PUT', '/settings', patch),
-  updateProfile: (patch: { bio?: string | null; avatarUploadId?: string | null; bannerUploadId?: string | null }) =>
+  updateProfile: (patch: { bio?: string | null; avatarUploadId?: string | null; bannerUploadId?: string | null; nickname?: string }) =>
     request<{ me: MeView }>('PUT', '/profile', patch),
   inventory: () => request<InventoryView>('GET', '/inventory'),
   history: () => request<{ matches: HistoryItem[] }>('GET', '/matches/history'),

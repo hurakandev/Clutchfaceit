@@ -280,6 +280,9 @@ export function createApp(opts: AppOptions = {}): AppHandle {
       if (upload.userId !== user.id) throw forbidden('UPLOAD_FORBIDDEN', 'Это не ваш файл.');
       if (upload.kind !== 'BANNER') throw badRequest('WRONG_KIND', 'Файл не подходит для баннера.');
     }
+    if (typeof body.nickname === 'string' && body.nickname.trim()) {
+      game.changeNickname(user.id, body.nickname);
+    }
     const updated = game.updateProfile(user.id, {
       bio,
       avatarUploadId,

@@ -16,10 +16,15 @@ export default function ProfileEditScreen({
   const [avatarUploadId, setAvatarUploadId] = useState<string | null>(me.avatarUrl ? me.avatarUrl.split('/').pop() ?? null : null);
   const [bannerUploadId, setBannerUploadId] = useState<string | null>(me.bannerUrl ? me.bannerUrl.split('/').pop() ?? null : null);
   const [bio, setBio] = useState(me.bio ?? '');
+  const [nickname, setNickname] = useState(me.nickname);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(me.avatarUrl);
   const [bannerPreview, setBannerPreview] = useState<string | null>(me.bannerUrl);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const NICKNAME_LIMIT = 3;
+  const nicknameChangesLeft = Math.max(0, NICKNAME_LIMIT - me.nicknameChanges);
+  const nicknameChanged = nickname.trim() !== me.nickname;
 
   async function pickFile(kind: 'AVATAR' | 'BANNER', file: File | null) {
     if (!file) return;
@@ -44,7 +49,13 @@ export default function ProfileEditScreen({
     setSaving(true);
     setError(null);
     try {
-      await api.updateProfile({ bio: bio.trim() || null, avatarUploadId, bannerUploadId });
+      const patch: { bio: string | null; avatarUploadId: string | null; bannerUploadId: string | null; nickname?: string } = {
+        bio: bio.trim() || null,
+        avatarUploadId,
+        bannerUploadId,
+      };
+      if (nicknameChanged) patch.nickname = nickname.trim();
+      await api.updateProfile(patch);
       onRefresh();
       onBack();
     } catch (err) {
@@ -117,6 +128,22 @@ export default function ProfileEditScreen({
             </button>
           )}
         </div>
+      </Card>
+
+      <Card head="Никнейм">
+        <label className="field">
+          <span>Имя игрока (2–24 символа)</span>
+          <input
+            value={nickname}
+            maxLength={24}
+            disabled={nicknameChangesLeft === 0}
+            onChange={(e) => setNickname(e.target.value)}
+          />
+          <span className="muted tiny">
+            Осталось изменений: {nicknameChangesLeft}{' '}
+            {nicknameChangesLeft === 0 ? '— лимит исчерпан' : `из ${NICKNAME_LIMIT}`}
+          </span>
+        </label>
       </Card>
 
       <Card head="Описание">
