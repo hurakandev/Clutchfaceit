@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { getLevel } from '../data';
-import type { HistoryItem, MeView } from '../types';
+import type { AppConfigView, HistoryItem, MeView } from '../types';
 import { Card, Chip, ListRow } from '../components/ui';
 import InventoryScreen from './InventoryScreen';
 import SettingsScreen from './SettingsScreen';
 import SupportScreen from './SupportScreen';
-import PremiumScreen from './PremiumScreen';
 
 const KARMA_COLOR: Record<string, string> = {
   EXCELLENT: '#22C55E',
@@ -15,26 +14,28 @@ const KARMA_COLOR: Record<string, string> = {
   NEW: '#9CA3AF',
 };
 
-type ProfileView = 'main' | 'inventory' | 'settings' | 'support' | 'premium';
+type ProfileView = 'main' | 'inventory' | 'settings' | 'support';
 
 export default function ProfileScreen({
   me,
   history,
   onOpenFriends,
   onOpenMessages,
+  config,
 }: {
   me: MeView;
   history: HistoryItem[];
   onOpenFriends: () => void;
   onOpenMessages: () => void;
+  config: AppConfigView | null;
 }) {
   const [view, setView] = useState<ProfileView>('main');
+  const [notice, setNotice] = useState<string | null>(null);
   const modes = ['5v5', '1v1'] as const;
 
   if (view === 'inventory') return <InventoryScreen onBack={() => setView('main')} />;
   if (view === 'settings') return <SettingsScreen onBack={() => setView('main')} />;
-  if (view === 'support') return <SupportScreen onBack={() => setView('main')} />;
-  if (view === 'premium') return <PremiumScreen onBack={() => setView('main')} />;
+  if (view === 'support') return <SupportScreen onBack={() => setView('main')} config={config} />;
 
   function stats(mode: (typeof modes)[number]) {
     const list = history.filter((m) => m.mode === mode);
@@ -91,10 +92,15 @@ export default function ProfileScreen({
         <ListRow left="Друзья" right="›" onClick={onOpenFriends} />
         <ListRow left="Личные сообщения" right="›" onClick={onOpenMessages} />
         <ListRow left="Инвентарь" right="›" onClick={() => setView('inventory')} />
-        <ListRow left="Премиум" right={<Chip color="#f97316">CLUTCH+</Chip>} onClick={() => setView('premium')} />
+        <ListRow
+          left="Премиум"
+          right={<Chip color="#f97316">CLUTCH+</Chip>}
+          onClick={() => setNotice('Премиум — раздел в разработке')}
+        />
         <ListRow left="Настройки" right="›" onClick={() => setView('settings')} />
         <ListRow left="Поддержка" right="›" onClick={() => setView('support')} />
       </Card>
+      {notice && <p className="muted tiny">{notice}</p>}
 
       {modes.map((mode) => {
         const s = stats(mode);

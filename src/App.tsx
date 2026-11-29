@@ -336,6 +336,7 @@ export default function App() {
           <ProfileScreen
             me={me}
             history={history}
+            config={config}
             onOpenFriends={() => setFriendsOpen(true)}
             onOpenMessages={() => setMessagesOpen(true)}
           />

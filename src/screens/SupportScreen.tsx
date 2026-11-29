@@ -1,28 +1,57 @@
-// Скелет раздела «Поддержка». Наполняется позже: FAQ, обращения, чат с поддержкой.
-import { Card, ComingSoon, EmptyState, ListRow, ScreenHeader } from '../components/ui';
+// Раздел «Поддержка»: реальная связь (бот/ссылка поддержки) + база знаний (FAQ).
+import { useState } from 'react';
+import { FAQ } from '../data';
+import type { AppConfigView } from '../types';
+import { Card, ScreenHeader } from '../components/ui';
 
-const FAQ = [
-  'Как устроен рейтинг и ELO?',
-  'Что делать при споре по результату?',
-  'Как попасть в LOW KARMA очередь?',
-  'Как пригласить друзей в пати?',
-];
+export default function SupportScreen({
+  onBack,
+  config,
+}: {
+  onBack: () => void;
+  config: AppConfigView | null;
+}) {
+  const [open, setOpen] = useState<number | null>(null);
 
-export default function SupportScreen({ onBack }: { onBack: () => void }) {
+  const contactUrl = config?.supportUrl ?? (config?.botUsername ? `https://t.me/${config.botUsername}` : null);
+
   return (
     <div className="screen">
       <ScreenHeader title="Поддержка" onBack={onBack} />
 
       <Card head="Связь с нами">
-        <ListRow left="Написать в поддержку" right="Скоро" />
-        <ComingSoon>Форма обращения и чат появятся позже.</ComingSoon>
+        {contactUrl ? (
+          <a className="btn btn-block btn-primary" href={contactUrl} target="_blank" rel="noreferrer">
+            НАПИСАТЬ В ПОДДЕРЖКУ
+          </a>
+        ) : (
+          <p className="muted small">Ссылка на поддержку не настроена — напишите боту напрямую.</p>
+        )}
+        <p className="muted tiny" style={{ marginTop: 8 }}>
+          Сообщения о спорах и санкциях удобнее отправлять через бота — они попадают к модераторам.
+        </p>
       </Card>
 
       <Card head="Частые вопросы">
-        {FAQ.map((q) => (
-          <ListRow key={q} left={q} right="›" />
+        {FAQ.map((item, index) => (
+          <div key={item.q}>
+            <div
+              className="list-row link-row"
+              role="button"
+              onClick={() => setOpen(open === index ? null : index)}
+            >
+              <span>{item.q}</span>
+              <span className="muted">{open === index ? '▲' : '▼'}</span>
+            </div>
+            {open === index && <p className="muted small" style={{ padding: '0 12px 10px' }}>{item.a}</p>}
+          </div>
         ))}
-        <EmptyState icon="?" title="База знаний заполняется" hint="Ответы появятся по мере развития платформы" />
+      </Card>
+
+      <Card head="Правила платформы">
+        <p className="muted small">
+          Полные правила матчмейкинга, кармы и санкций описаны в документации проекта.
+        </p>
       </Card>
     </div>
   );
