@@ -1,7 +1,0 @@
-# CLUTCH.GG bot on BotHost — standalone (без API)
-TELEGRAM_BOT_TOKEN=8844374757:AAEZgOn6BRT98rzFz6VdlkOwFesiXcTWGes
-BOT_NAME=CLUTCH.GG
-SUPPORT_URL=https://clutch.gg/support
-LOG_LEVEL=INFO
-# Mini App откроется, только когда задан HTTPS-адрес фронтенда:
-# BOT_WEBAPP_URL=https://ваш-домен

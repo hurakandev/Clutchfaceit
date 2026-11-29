@@ -1,0 +1,15 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+dist
+build
+bot
+src
+docs
+scripts
+server/test
+server/data
+server/src/generated
+*.md
