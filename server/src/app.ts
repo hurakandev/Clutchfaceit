@@ -181,6 +181,9 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     driver,
     botTransport,
     deepLinkTemplate: botUsername ? `https://t.me/${botUsername}?start=login_%s` : null,
+    botTokenHash: botToken
+      ? createHash('sha256').update(botToken).digest('hex').slice(0, 8)
+      : null,
   }));
 
   // --- авторизация
