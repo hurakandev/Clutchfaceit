@@ -506,7 +506,10 @@ export class Game {
         const [decision, linkId] = rest;
         if (decision === 'approve') {
           this.approveLoginLink(linkId, userId);
-          this.sendMessage(userId, 'login', { text: '✅ Вход подтверждён. Вернитесь на сайт CLUTCH.GG.', buttons: [] });
+          this.sendMessage(userId, 'login', {
+            text: '✅ Вход подтверждён. Нажмите кнопку, чтобы открыть приложение.',
+            buttons: [[{ text: '🏠 Открыть CLUTCH.GG', action: 'open' }]],
+          });
         } else {
           this.denyLoginLink(linkId);
           this.sendMessage(userId, 'login', { text: '❌ Вход отменён.', buttons: [] });
