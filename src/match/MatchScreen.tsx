@@ -25,6 +25,40 @@ const PHASE_TITLE: Record<string, string> = {
   CANCELLED: 'МАТЧ ОТМЕНЁН',
 };
 
+const PHASE_STEPS: { id: string; label: string }[] = [
+  { id: 'ACCEPTING', label: 'Принятие' },
+  { id: 'VETO', label: 'Пик' },
+  { id: 'ROOM_SETUP', label: 'Комната' },
+  { id: 'IN_PROGRESS', label: 'Игра' },
+  { id: 'RESULT', label: 'Результат' },
+];
+
+const STEP_ORDER: Record<string, number> = {
+  ACCEPTING: 0,
+  VETO: 1,
+  ROOM_SETUP: 2,
+  IN_PROGRESS: 3,
+  RESULT_PENDING: 4,
+  DISPUTED: 4,
+  AWAITING_ADMIN: 4,
+  COMPLETED: 4,
+  CANCELLED: -1,
+};
+
+function PhaseSteps({ phase }: { phase: string }) {
+  const current = STEP_ORDER[phase] ?? -1;
+  if (current < 0) return null;
+  return (
+    <div className="phase-steps">
+      {PHASE_STEPS.map((step, index) => (
+        <div key={step.id} className={`phase-step${index < current ? ' done' : ''}${index === current ? ' active' : ''}`}>
+          {step.label}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, onDismiss, onCancelSearch }: Props) {
   const now = useNow(250) + offset;
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +98,7 @@ export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, 
       onClose={isFinal ? onDismiss : undefined}
       closeLabel={match.phase === 'COMPLETED' ? 'В ЛОББИ' : 'Закрыть'}
     >
+      <PhaseSteps phase={match.phase} />
       {match.phase === 'ACCEPTING' && (
         <AcceptPanel
           match={match}

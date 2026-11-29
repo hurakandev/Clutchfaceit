@@ -30,6 +30,7 @@ interface Props {
   onReset: () => void;
   onOpenBotConsole: () => void;
   onOpenFriends: () => void;
+  hasActiveMatch: boolean;
 }
 
 export default function HomeScreen({
@@ -50,6 +51,7 @@ export default function HomeScreen({
   onReset,
   onOpenBotConsole,
   onOpenFriends,
+  hasActiveMatch,
 }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const now = useNow();
@@ -61,6 +63,16 @@ export default function HomeScreen({
   return (
     <div className="screen">
       <h1 className="screen-title">Главная</h1>
+
+      {hasActiveMatch && (
+        <div className="live-card">
+          <span className="live-dot" />
+          <span>
+            <strong>Матч активен</strong> — вернитесь к оверлею матча
+          </span>
+          <span className="live-card-hint">вверху экрана</span>
+        </div>
+      )}
 
       <Card className="player-card">
         <div className="player-top">

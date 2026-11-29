@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { formatDate, type Mode } from '../data';
 import type { AdminMatchView, AdminStatsView, AdminUploadView, AdminUserView, AuditEntryView, MeView, TournamentView } from '../types';
+import { Dialog, type DialogState } from '../components/Dialog';
 
 type Tab = 'stats' | 'matches' | 'users' | 'tournaments' | 'uploads' | 'audit';
 
@@ -18,6 +19,7 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
   const [tab, setTab] = useState<Tab>('stats');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
   const [stats, setStats] = useState<AdminStatsView | null>(null);
   const [matches, setMatches] = useState<AdminMatchView[]>([]);
   const [users, setUsers] = useState<AdminUserView[]>([]);
@@ -136,15 +138,19 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                   {(match.phase === 'AWAITING_ADMIN' || match.phase === 'DISPUTED') && (
                     <button
                       className="btn btn-small btn-primary"
-                      onClick={() => {
-                        const ct = Number(window.prompt('Счёт CT', '9') ?? NaN);
-                        const t = Number(window.prompt('Счёт T', '6') ?? NaN);
-                        if (!Number.isFinite(ct) || !Number.isFinite(t)) return;
-                        void run(
-                          () => api.adminResolveMatch(match.id, ct, t, window.prompt('Причина решения') ?? 'Решение STAFF'),
-                          'Матч разрешён',
-                        );
-                      }}
+                      onClick={() =>
+                        setDialog({
+                          title: 'Решить спор',
+                          fields: [
+                            { key: 'ct', label: 'Счёт CT', value: '9', type: 'number' },
+                            { key: 't', label: 'Счёт T', value: '6', type: 'number' },
+                            { key: 'reason', label: 'Причина решения', value: 'Решение STAFF' },
+                          ],
+                          submitLabel: 'Разрешить',
+                          onSubmit: ({ ct, t, reason }) =>
+                            void run(() => api.adminResolveMatch(match.id, Number(ct), Number(t), reason), 'Матч разрешён'),
+                        })
+                      }
                     >
                       Решить спор
                     </button>
@@ -152,10 +158,12 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                   <button
                     className="btn btn-small btn-danger"
                     onClick={() =>
-                      void run(
-                        () => api.adminCancelMatch(match.id, window.prompt('Причина отмены') ?? 'Решение STAFF'),
-                        'Матч отменён',
-                      )
+                      setDialog({
+                        title: 'Отменить матч',
+                        fields: [{ key: 'reason', label: 'Причина отмены', value: 'Решение STAFF' }],
+                        submitLabel: 'Отменить',
+                        onSubmit: ({ reason }) => void run(() => api.adminCancelMatch(match.id, reason), 'Матч отменён'),
+                      })
                     }
                   >
                     Отменить матч
@@ -196,36 +204,63 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                 <div className="row-gap">
                   <button
                     className="btn btn-small"
-                    onClick={() => {
-                      const value = Number(window.prompt('Новое значение ELO', String(user.elo)) ?? NaN);
-                      if (!Number.isFinite(value)) return;
-                      void run(
-                        () => api.adminSetElo(user.id, value, window.prompt('Причина корректировки') ?? ''),
-                        'ELO обновлён',
-                      );
-                    }}
+                    onClick={() =>
+                      setDialog({
+                        title: 'Изменить ELO',
+                        fields: [
+                          { key: 'value', label: 'Новое значение ELO', value: String(user.elo), type: 'number' },
+                          { key: 'reason', label: 'Причина корректировки', value: '' },
+                        ],
+                        submitLabel: 'Сохранить',
+                        onSubmit: ({ value, reason }) =>
+                          void run(() => api.adminSetElo(user.id, Number(value), reason), 'ELO обновлён'),
+                      })
+                    }
                   >
                     ELO
                   </button>
                   <button
                     className="btn btn-small"
-                    onClick={() => {
-                      const role = window.prompt('Роль: PLAYER, MODERATOR, ADMIN, OWNER', user.role) ?? '';
-                      if (!role) return;
-                      void run(() => api.adminSetRole(user.id, role), 'Роль обновлена');
-                    }}
+                    onClick={() =>
+                      setDialog({
+                        title: 'Изменить роль',
+                        fields: [
+                          {
+                            key: 'role',
+                            label: 'Роль',
+                            value: user.role,
+                            type: 'select',
+                            options: ['PLAYER', 'MODERATOR', 'ADMIN', 'OWNER'],
+                          },
+                        ],
+                        submitLabel: 'Сохранить',
+                        onSubmit: ({ role }) => void run(() => api.adminSetRole(user.id, role), 'Роль обновлена'),
+                      })
+                    }
                   >
                     Роль
                   </button>
                   <button
                     className="btn btn-small btn-danger"
-                    onClick={() => {
-                      const level = window.prompt('Уровень: L1_WARNING, L2_RANKED_BAN, L3_SUSPENSION, L4_BAN', 'L2_RANKED_BAN') ?? '';
-                      if (!level) return;
-                      const reason = window.prompt('Причина санкции') ?? '';
-                      const hours = Number(window.prompt('Длительность в часах (0 — бессрочно)', '0') ?? 0);
-                      void run(() => api.adminSanction(user.id, level, reason, hours), 'Санкция выдана');
-                    }}
+                    onClick={() =>
+                      setDialog({
+                        title: 'Выдать санкцию',
+                        fields: [
+                          {
+                            key: 'level',
+                            label: 'Уровень',
+                            value: 'L2_RANKED_BAN',
+                            type: 'select',
+                            options: ['L1_WARNING', 'L2_RANKED_BAN', 'L3_SUSPENSION', 'L4_BAN'],
+                          },
+                          { key: 'reason', label: 'Причина', value: '' },
+                          { key: 'hours', label: 'Длительность (часы, 0 — бессрочно)', value: '0', type: 'number' },
+                        ],
+                        submitLabel: 'Выдать',
+                        onSubmit: ({ level, reason, hours }) =>
+                          void run(() => api.adminSanction(user.id, level, reason, Number(hours)), 'Санкция выдана'),
+                      })
+                    }
                   >
                     Санкция
                   </button>
@@ -236,10 +271,13 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                         key={sanction.id}
                         className="btn btn-small"
                         onClick={() =>
-                          void run(
-                            () => api.adminLiftSanction(sanction.id, window.prompt('Причина снятия') ?? ''),
-                            'Санкция снята',
-                          )
+                          setDialog({
+                            title: 'Снять санкцию',
+                            fields: [{ key: 'reason', label: 'Причина снятия', value: '' }],
+                            submitLabel: 'Снять',
+                            onSubmit: ({ reason }) =>
+                              void run(() => api.adminLiftSanction(sanction.id, reason), 'Санкция снята'),
+                          })
                         }
                       >
                         Снять {sanction.level}
@@ -398,13 +436,20 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                             setNotice('Все матчи заполнены');
                             return;
                           }
-                          const scoreA = Number(window.prompt('Счёт первого игрока', '9') ?? NaN);
-                          const scoreB = Number(window.prompt('Счёт второго игрока', '3') ?? NaN);
-                          if (!Number.isFinite(scoreA) || !Number.isFinite(scoreB)) return;
-                          await run(
-                            () => api.adminReportTournamentResult(tournament.id, pending.id, scoreA, scoreB),
-                            'Результат записан',
-                          );
+                          const pendingId = pending.id;
+                          setDialog({
+                            title: 'Записать результат',
+                            fields: [
+                              { key: 'scoreA', label: 'Счёт игрока A', value: '9', type: 'number' },
+                              { key: 'scoreB', label: 'Счёт игрока B', value: '3', type: 'number' },
+                            ],
+                            submitLabel: 'Записать',
+                            onSubmit: ({ scoreA, scoreB }) =>
+                              void run(
+                                () => api.adminReportTournamentResult(tournament.id, pendingId, Number(scoreA), Number(scoreB)),
+                                'Результат записан',
+                              ),
+                          });
                         }}
                       >
                         Записать результат
@@ -421,10 +466,13 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                     <button
                       className="btn btn-small btn-danger"
                       onClick={() =>
-                        void run(
-                          () => api.adminCancelTournament(tournament.id, window.prompt('Причина отмены') ?? ''),
-                          'Турнир отменён',
-                        )
+                        setDialog({
+                          title: 'Отменить турнир',
+                          fields: [{ key: 'reason', label: 'Причина отмены', value: '' }],
+                          submitLabel: 'Отменить',
+                          onSubmit: ({ reason }) =>
+                            void run(() => api.adminCancelTournament(tournament.id, reason), 'Турнир отменён'),
+                        })
                       }
                     >
                       Отменить
@@ -477,6 +525,20 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
           </div>
         )}
       </div>
+
+      {dialog && (
+        <Dialog
+          state={dialog}
+          onCancel={() => setDialog(null)}
+          onFieldChange={(key, value) =>
+            setDialog((current) =>
+              current
+                ? { ...current, fields: current.fields.map((f) => (f.key === key ? { ...f, value } : f)) }
+                : current,
+            )
+          }
+        />
+      )}
     </div>
   );
 }

@@ -336,6 +336,7 @@ export default function App() {
               })
             }
             onOpenBotConsole={() => setBotConsole(true)}
+            hasActiveMatch={!!activeMatch}
           />
         )}
         {tab === 'matches' && <MatchesScreen history={history} loading={historyLoading} hasActiveMatch={!!activeMatch} />}

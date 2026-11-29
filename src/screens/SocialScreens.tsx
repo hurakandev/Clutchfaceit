@@ -64,7 +64,8 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
 
         <div className="seg">
           <button className={tab === 'list' ? 'active' : ''} onClick={() => setTab('list')}>
-            Друзья {data ? `(${data.friends.length}/50)` : ''}
+            Друзья{' '}
+            {data ? `(${data.friends.filter((f) => f.online).length} в сети · ${data.friends.length}/50)` : ''}
           </button>
           <button className={tab === 'requests' ? 'active' : ''} onClick={() => setTab('requests')}>
             Заявки {incoming.length ? `(${incoming.length})` : ''}
