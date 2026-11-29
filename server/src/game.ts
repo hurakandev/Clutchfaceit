@@ -272,6 +272,7 @@ export class Game {
         id: u.id,
         nickname: u.nickname,
         elo: u.elo,
+        avatarUrl: u.avatarUploadId ? `/api/v1/uploads/${u.avatarUploadId}` : null,
         online: now - u.lastSeenAt < ONLINE_WINDOW_MS,
         isBot: u.isBot,
       }))
@@ -483,6 +484,19 @@ export class Game {
     user.settings = { ...this.userSettings(userId), ...patch };
     this.changed();
     return this.userSettings(userId);
+  }
+
+  /** Кастомизация профиля: аватар, баннер, описание (ТЗ п. 5.1). null — удалить, undefined — не менять. */
+  updateProfile(
+    userId: string,
+    patch: { bio?: string | null; avatarUploadId?: string | null; bannerUploadId?: string | null },
+  ): User {
+    const user = this.requireUser(userId);
+    if (patch.bio !== undefined) user.bio = patch.bio;
+    if (patch.avatarUploadId !== undefined) user.avatarUploadId = patch.avatarUploadId;
+    if (patch.bannerUploadId !== undefined) user.bannerUploadId = patch.bannerUploadId;
+    this.changed();
+    return user;
   }
 
   /** Сообщения, которые должен доставить внешний транспорт (Python-бот). */

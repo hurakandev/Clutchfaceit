@@ -56,6 +56,9 @@ export const COLLECTIONS: CollectionSpec[] = [
       karma: u.karma,
       settings: u.settings ?? null,
       items: u.items ?? [],
+      avatarUploadId: u.avatarUploadId ?? null,
+      bannerUploadId: u.bannerUploadId ?? null,
+      bio: u.bio ?? null,
     }),
     fromRow: (r) => ({
       id: r.id,
@@ -75,6 +78,9 @@ export const COLLECTIONS: CollectionSpec[] = [
       karma: r.karma,
       settings: r.settings ?? undefined,
       items: r.items ?? [],
+      avatarUploadId: r.avatarUploadId ?? undefined,
+      bannerUploadId: r.bannerUploadId ?? undefined,
+      bio: r.bio ?? undefined,
     }),
   },
   {

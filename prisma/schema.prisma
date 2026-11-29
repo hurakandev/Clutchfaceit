@@ -31,6 +31,9 @@ model User {
   karma         Json
   settings      Json?
   items         Json?
+  avatarUploadId String?
+  bannerUploadId String?
+  bio           String?
 
   @@index([role])
   @@index([lastSeenAt])

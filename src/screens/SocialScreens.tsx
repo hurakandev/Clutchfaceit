@@ -93,6 +93,9 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
             )}
             {data?.friends.map((friend: FriendView) => (
               <div key={friend.id} className="list-row">
+                <div className="avatar sm">
+                  {friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.nickname.slice(0, 1).toUpperCase()}
+                </div>
                 <div>
                   <strong>{friend.nickname}</strong>
                   {friend.online && <span className="online-dot" style={{ marginLeft: 6 }} />}
@@ -161,6 +164,9 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
             </div>
             {results.map((player) => (
               <div key={player.id} className="list-row">
+                <div className="avatar sm">
+                  {player.avatarUrl ? <img src={player.avatarUrl} alt="" /> : player.nickname.slice(0, 1).toUpperCase()}
+                </div>
                 <div>
                   <strong>{player.nickname}</strong>
                   <div className="muted tiny">

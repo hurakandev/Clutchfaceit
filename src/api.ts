@@ -92,6 +92,8 @@ export const api = {
   settings: () => request<{ settings: UserSettings }>('GET', '/settings'),
   updateSettings: (patch: Partial<UserSettings>) =>
     request<{ settings: UserSettings }>('PUT', '/settings', patch),
+  updateProfile: (patch: { bio?: string | null; avatarUploadId?: string | null; bannerUploadId?: string | null }) =>
+    request<{ me: MeView }>('PUT', '/profile', patch),
   inventory: () => request<InventoryView>('GET', '/inventory'),
   history: () => request<{ matches: HistoryItem[] }>('GET', '/matches/history'),
   players: () => request<{ players: DirectoryPlayer[] }>('GET', '/players'),
@@ -145,7 +147,7 @@ export const api = {
     }),
 
   // --- скриншоты
-  upload: async (file: File, kind: 'RESULT' | 'DISPUTE' | 'AVATAR', matchId?: string) => {
+  upload: async (file: File, kind: 'RESULT' | 'DISPUTE' | 'AVATAR' | 'BANNER', matchId?: string) => {
     const form = new FormData();
     form.append('kind', kind);
     if (matchId) form.append('matchId', matchId);

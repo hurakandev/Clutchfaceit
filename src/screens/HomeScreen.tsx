@@ -76,7 +76,9 @@ export default function HomeScreen({
 
       <Card className="player-card">
         <div className="player-top">
-          <div className="avatar">{me.nickname.slice(0, 1).toUpperCase()}</div>
+          <div className="avatar">
+            {me.avatarUrl ? <img src={me.avatarUrl} alt="аватар" /> : me.nickname.slice(0, 1).toUpperCase()}
+          </div>
           <div className="player-meta">
             <div className="nick">{me.nickname}</div>
             <div className="muted small">{me.elo} ELO · BEST {me.bestElo}</div>

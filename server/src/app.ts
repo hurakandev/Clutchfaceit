@@ -238,6 +238,33 @@ export function createApp(opts: AppOptions = {}): AppHandle {
   router.add('GET', '/api/v1/me', (ctx) => game.snapshot(requireUser(ctx).id).me);
   router.add('GET', '/api/v1/state', (ctx) => game.snapshot(requireUser(ctx).id));
 
+  // --- кастомизация профиля (ТЗ п. 5.1: аватар, баннер, описание)
+
+  router.add('PUT', '/api/v1/profile', (ctx) => {
+    const user = requireUser(ctx);
+    const body = (ctx.body ?? {}) as Record<string, unknown>;
+    const bio = 'bio' in body ? (typeof body.bio === 'string' ? body.bio : null) : undefined;
+    const avatarUploadId = 'avatarUploadId' in body ? (body.avatarUploadId ? String(body.avatarUploadId) : null) : undefined;
+    const bannerUploadId = 'bannerUploadId' in body ? (body.bannerUploadId ? String(body.bannerUploadId) : null) : undefined;
+    if (bio !== undefined && bio !== null && bio.length > 150) throw badRequest('BIO_TOO_LONG', 'Описание не длиннее 150 символов.');
+    if (avatarUploadId) {
+      const upload = game.uploads.get(avatarUploadId);
+      if (upload.userId !== user.id) throw forbidden('UPLOAD_FORBIDDEN', 'Это не ваш файл.');
+      if (upload.kind !== 'AVATAR') throw badRequest('WRONG_KIND', 'Файл не подходит для аватара.');
+    }
+    if (bannerUploadId) {
+      const upload = game.uploads.get(bannerUploadId);
+      if (upload.userId !== user.id) throw forbidden('UPLOAD_FORBIDDEN', 'Это не ваш файл.');
+      if (upload.kind !== 'BANNER') throw badRequest('WRONG_KIND', 'Файл не подходит для баннера.');
+    }
+    const updated = game.updateProfile(user.id, {
+      bio,
+      avatarUploadId,
+      bannerUploadId,
+    });
+    return { me: game.snapshot(updated.id).me };
+  });
+
   // --- настройки пользователя
 
   router.add('GET', '/api/v1/settings', (ctx) => ({ settings: game.userSettings(requireUser(ctx).id) }));
@@ -481,7 +508,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     const { fields, files } = await readMultipart(ctx.req, 11 * 1024 * 1024);
     const file = files[0];
     if (!file) throw badRequest('NO_FILE', 'Файл не передан.');
-    const kind: UploadKind = ['RESULT', 'DISPUTE', 'AVATAR'].includes(fields.kind)
+    const kind: UploadKind = ['RESULT', 'DISPUTE', 'AVATAR', 'BANNER'].includes(fields.kind)
       ? (fields.kind as UploadKind)
       : 'RESULT';
     const upload = await game.uploads.save({
@@ -513,19 +540,22 @@ export function createApp(opts: AppOptions = {}): AppHandle {
 
   router.add('GET', '/api/v1/uploads/:id', (ctx) => {
     const upload = game.uploads.get(ctx.params.id);
-    const token = ctx.query.get('token');
-    let allowed = token ? game.uploads.verify(upload.id, token) : false;
-    if (!allowed) {
-      const user = sessionUser(ctx);
-      const staff = !!user && STAFF_ROLES.includes(user.role);
-      allowed = !!user && game.uploads.canView(upload, { id: user.id, staff });
+    // Публичные медиа профиля (аватар/баннер) отдаются без авторизации (ТЗ п. 2.4).
+    if (upload.kind !== 'AVATAR' && upload.kind !== 'BANNER') {
+      const token = ctx.query.get('token');
+      let allowed = token ? game.uploads.verify(upload.id, token) : false;
+      if (!allowed) {
+        const user = sessionUser(ctx);
+        const staff = !!user && STAFF_ROLES.includes(user.role);
+        allowed = !!user && game.uploads.canView(upload, { id: user.id, staff });
+      }
+      if (!allowed) throw forbidden('UPLOAD_FORBIDDEN', 'Нет доступа к файлу.');
     }
-    if (!allowed) throw forbidden('UPLOAD_FORBIDDEN', 'Нет доступа к файлу.');
     const bytes = game.uploads.read(upload);
     ctx.res.writeHead(200, {
       'Content-Type': upload.mime,
       'Content-Length': bytes.length,
-      'Cache-Control': 'private, max-age=60',
+      'Cache-Control': upload.kind === 'AVATAR' || upload.kind === 'BANNER' ? 'public, max-age=86400' : 'private, max-age=60',
       'X-Content-Type-Options': 'nosniff',
       'Content-Disposition': 'inline',
     });

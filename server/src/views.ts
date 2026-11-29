@@ -86,6 +86,9 @@ export interface MeView {
   bestElo: number;
   level: string;
   stats: Record<Mode, { played: number; wins: number; losses: number }>;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  bio: string | null;
   karma: KarmaSummary;
   cooldownUntil: number;
   inQueue: Mode | null;
@@ -249,6 +252,9 @@ export function toMeView(
     bestElo: user.bestElo,
     level: getLevel(user.elo).label,
     stats: user.stats,
+    avatarUrl: user.avatarUploadId ? `/api/v1/uploads/${user.avatarUploadId}` : null,
+    bannerUrl: user.bannerUploadId ? `/api/v1/uploads/${user.bannerUploadId}` : null,
+    bio: user.bio ?? null,
     karma: user.karma,
     cooldownUntil: user.cooldownUntil,
     inQueue: opts.queueMode,

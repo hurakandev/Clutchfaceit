@@ -63,6 +63,10 @@ export interface User {
   karma: KarmaSummary;
   /** Пользовательские настройки (уведомления, язык, тема). */
   settings?: UserSettings;
+  /** Кастомизация профиля: аватар, баннер, описание (ТЗ п. 5.1). */
+  avatarUploadId?: string | null;
+  bannerUploadId?: string | null;
+  bio?: string | null;
   /** Предметы инвентаря (награды за турниры и акции). */
   items?: UserItem[];
 }
@@ -235,7 +239,7 @@ export interface KarmaRating {
   createdAt: number;
 }
 
-export type UploadKind = 'RESULT' | 'DISPUTE' | 'AVATAR';
+export type UploadKind = 'RESULT' | 'DISPUTE' | 'AVATAR' | 'BANNER';
 
 export interface Upload {
   id: string;

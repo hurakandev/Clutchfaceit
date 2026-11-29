@@ -98,6 +98,9 @@ export interface MeView {
   bestElo: number;
   level: string;
   stats: Record<Mode, { played: number; wins: number; losses: number }>;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+  bio: string | null;
   karma: KarmaSummaryView;
   cooldownUntil: number;
   inQueue: Mode | null;
@@ -130,6 +133,7 @@ export interface DirectoryPlayer {
   id: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
   online: boolean;
   isBot: boolean;
 }
@@ -202,6 +206,7 @@ export interface FriendView {
   id: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
   online: boolean;
   karma: number;
   karmaCategory: string;
@@ -225,6 +230,7 @@ export interface DirectorySearchResult {
   id: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
   karma: number;
   karmaCategory: string;
   relationship: Relationship;

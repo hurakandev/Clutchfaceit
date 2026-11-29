@@ -5,6 +5,7 @@ import LevelRing from '../components/LevelRing';
 import InventoryScreen from './InventoryScreen';
 import SettingsScreen from './SettingsScreen';
 import SupportScreen from './SupportScreen';
+import ProfileEditScreen from './ProfileEditScreen';
 
 const KARMA_COLOR: Record<string, string> = {
   EXCELLENT: '#22C55E',
@@ -14,7 +15,7 @@ const KARMA_COLOR: Record<string, string> = {
   NEW: '#9CA3AF',
 };
 
-type ProfileView = 'main' | 'inventory' | 'settings' | 'support';
+type ProfileView = 'main' | 'inventory' | 'settings' | 'support' | 'edit';
 
 export default function ProfileScreen({
   me,
@@ -22,12 +23,14 @@ export default function ProfileScreen({
   onOpenFriends,
   onOpenMessages,
   config,
+  onRefresh,
 }: {
   me: MeView;
   history: HistoryItem[];
   onOpenFriends: () => void;
   onOpenMessages: () => void;
   config: AppConfigView | null;
+  onRefresh: () => void;
 }) {
   const [view, setView] = useState<ProfileView>('main');
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,6 +39,7 @@ export default function ProfileScreen({
   if (view === 'inventory') return <InventoryScreen onBack={() => setView('main')} />;
   if (view === 'settings') return <SettingsScreen onBack={() => setView('main')} />;
   if (view === 'support') return <SupportScreen onBack={() => setView('main')} config={config} />;
+  if (view === 'edit') return <ProfileEditScreen me={me} onBack={() => setView('main')} onRefresh={onRefresh} />;
 
   function stats(mode: (typeof modes)[number]) {
     const list = history.filter((m) => m.mode === mode);
@@ -52,13 +56,18 @@ export default function ProfileScreen({
       <h1 className="screen-title">Профиль</h1>
 
       <Card className="profile-head">
-        <div className="banner" />
-        <div className="avatar lg">{me.nickname.slice(0, 1).toUpperCase()}</div>
+        <div className="banner">
+          {me.bannerUrl && <img src={me.bannerUrl} alt="баннер" />}
+        </div>
+        <div className="avatar lg">
+          {me.avatarUrl ? <img src={me.avatarUrl} alt="аватар" /> : me.nickname.slice(0, 1).toUpperCase()}
+        </div>
         <div className="nick">{me.nickname}</div>
         <div className="muted small">
           CLUTCH.GG ID: {me.id.toUpperCase()}
           {me.cfProfileId ? ` · ${me.cfProfileId}` : ''}
         </div>
+        {me.bio && <div className="muted small profile-bio">{me.bio}</div>}
         <div className="badges">
           <Chip color={KARMA_COLOR[me.karma.category]}>
             KARMA · {me.karma.category} {me.karma.value ? me.karma.value.toFixed(1) : ''}
@@ -85,6 +94,7 @@ export default function ProfileScreen({
       </Card>
 
       <Card>
+        <ListRow left="Кастомизация профиля" right="›" onClick={() => setView('edit')} />
         <ListRow left="Друзья" right="›" onClick={onOpenFriends} />
         <ListRow left="Личные сообщения" right="›" onClick={onOpenMessages} />
         <ListRow left="Инвентарь" right="›" onClick={() => setView('inventory')} />

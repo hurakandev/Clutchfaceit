@@ -345,6 +345,7 @@ export default function App() {
             me={me}
             history={history}
             config={config}
+            onRefresh={() => void loadState()}
             onOpenFriends={() => setFriendsOpen(true)}
             onOpenMessages={() => setMessagesOpen(true)}
           />

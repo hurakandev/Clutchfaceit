@@ -11,6 +11,7 @@ const LIMITS: Record<UploadKind, number> = {
   RESULT: 10 * 1024 * 1024,
   DISPUTE: 5 * 1024 * 1024,
   AVATAR: 10 * 1024 * 1024,
+  BANNER: 10 * 1024 * 1024,
 };
 const MAX_DIMENSION = 4096;
 const MAX_GIF_FRAMES = 150;

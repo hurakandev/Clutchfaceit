@@ -19,6 +19,7 @@ export interface FriendView {
   nickname: string;
   elo: number;
   level: string;
+  avatarUrl: string | null;
   online: boolean;
   karma: number;
   karmaCategory: string;
@@ -91,6 +92,7 @@ export class SocialService {
       nickname: user.nickname,
       elo: user.elo,
       level: getLevel(user.elo).label,
+      avatarUrl: user.avatarUploadId ? `/api/v1/uploads/${user.avatarUploadId}` : null,
       online: user.isBot ? true : online,
       karma: user.karma.value,
       karmaCategory: user.karma.category,
@@ -130,6 +132,7 @@ export class SocialService {
         id: u.id,
         nickname: u.nickname,
         elo: u.elo,
+        avatarUrl: u.avatarUploadId ? `/api/v1/uploads/${u.avatarUploadId}` : null,
         karma: u.karma.value,
         karmaCategory: u.karma.category,
         relationship: this.relationship(viewerId, u.id),
