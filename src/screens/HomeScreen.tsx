@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TOURNAMENTS, featuredTournaments, formatDate, formatPrize, type Mode } from '../data';
+import { TOURNAMENTS, countdownLabel, featuredTournaments, formatDate, formatPrize, type Mode } from '../data';
 import { useNow } from '../hooks';
 import type { MeView, QueueView } from '../types';
 import { Card, EmptyState } from '../components/ui';
@@ -169,7 +169,9 @@ export default function HomeScreen({
               <div className="tour-title">{t.title}</div>
               <div className="tour-meta">
                 <span className="accent">{formatPrize(t)}</span>
-                <span className="muted small">{formatDate(t.startsAt)}</span>
+                <span className="muted small">
+                  {formatDate(t.startsAt)} · <span className="accent">{countdownLabel(Date.parse(t.startsAt), now)}</span>
+                </span>
               </div>
               <button className="btn btn-small" onClick={onOpenTournaments}>
                 СМОТРЕТЬ

@@ -424,6 +424,40 @@ button:disabled {
   font-weight: 600;
 }
 
+.chip.accent-chip {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(249, 115, 22, 0.08);
+}
+
+/* Таймер фазы матча в шапке */
+.phase-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.phase-timer.urgent {
+  color: var(--loss);
+  border-color: var(--loss);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
 /* Matches */
 .match-row {
   display: flex;

@@ -53,14 +53,6 @@ export const ITEM_CATALOG: ItemDef[] = [
     description: 'Участие в Autumn Major.',
     source: 'TOURNAMENT',
   },
-  {
-    id: 'skin_fire',
-    name: 'Скин Firestorm',
-    kind: 'SKIN',
-    rarity: 'LEGENDARY',
-    description: 'Эксклюзивная награда премиум-лиги.',
-    source: 'PREMIUM',
-  },
 ];
 
 export function itemById(id: string): ItemDef | null {

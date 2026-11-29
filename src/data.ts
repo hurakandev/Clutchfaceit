@@ -93,6 +93,20 @@ export function formatDate(value: string | number): string {
   });
 }
 
+/** Живой обратный отсчёт до targetMs: «3д 4ч», «2ч 15м», «45с». */
+export function countdownLabel(targetMs: number, nowMs: number): string {
+  const diff = Math.max(0, targetMs - nowMs);
+  const total = Math.floor(diff / 1000);
+  const days = Math.floor(total / 86_400);
+  const hours = Math.floor((total % 86_400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (days > 0) return `${days}д ${hours}ч`;
+  if (hours > 0) return `${hours}ч ${minutes}м`;
+  if (minutes > 0) return `${minutes}м ${seconds}с`;
+  return `${seconds}с`;
+}
+
 export interface FaqItem {
   q: string;
   a: string;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { formatDate, type Mode } from '../data';
+import { countdownLabel, formatDate, type Mode } from '../data';
+import { useNow } from '../hooks';
 import type { TournamentDetailView, TournamentView } from '../types';
 import { Card, Chip, EmptyState, ScreenHeader } from '../components/ui';
 
@@ -16,6 +17,7 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
   const [detail, setDetail] = useState<TournamentDetailView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const now = useNow(1000);
 
   async function load() {
     setError(null);
@@ -92,6 +94,11 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
             </div>
             <div className="muted small">
               {tournament.status} · {tournament.registered}/{tournament.capacity} · Round Robin
+              {tournament.status !== 'COMPLETED' && tournament.status !== 'CANCELLED' && (
+                <span className="chip accent-chip" style={{ marginLeft: 6 }}>
+                  {countdownLabel(tournament.startsAt, now)}
+                </span>
+              )}
             </div>
             <div className="row-gap">
               <button className="btn btn-small" onClick={() => void openDetail(tournament.id)}>

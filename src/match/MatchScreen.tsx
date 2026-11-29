@@ -59,6 +59,7 @@ export default function MatchScreen({ snapshot, offset, onSnapshot, onMinimize, 
     <Shell
       title={PHASE_TITLE[match.phase] ?? match.phase}
       subtitle={`${match.mode === '5v5' ? 'Ranked 5v5' : '1v1 Duel'} · ${match.id}`}
+      timer={isFinal ? null : secLeft}
       onMinimize={onMinimize}
       onClose={isFinal ? onDismiss : undefined}
       closeLabel={match.phase === 'COMPLETED' ? 'В ЛОББИ' : 'Закрыть'}
@@ -155,6 +156,7 @@ function Shell({
   title,
   subtitle,
   children,
+  timer,
   onMinimize,
   onClose,
   closeLabel,
@@ -162,6 +164,7 @@ function Shell({
   title: string;
   subtitle?: string;
   children: ReactNode;
+  timer?: number | null;
   onMinimize: () => void;
   onClose?: () => void;
   closeLabel?: string;
@@ -174,6 +177,9 @@ function Shell({
             <div className="step-title">{title}</div>
             {subtitle && <div className="muted tiny">{subtitle}</div>}
           </div>
+          {timer !== null && timer !== undefined && (
+            <div className={`phase-timer${timer <= 10 ? ' urgent' : ''}`}>{mmss(timer)}</div>
+          )}
           <div className="modal-head-actions">
             {onClose && (
               <button className="btn btn-small" onClick={onClose}>
