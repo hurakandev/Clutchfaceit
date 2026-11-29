@@ -20,6 +20,7 @@ export interface FriendView {
   elo: number;
   level: string;
   avatarUrl: string | null;
+  bannerUrl: string | null;
   online: boolean;
   karma: number;
   karmaCategory: string;
@@ -93,6 +94,7 @@ export class SocialService {
       elo: user.elo,
       level: getLevel(user.elo).label,
       avatarUrl: user.avatarUploadId ? `/api/v1/uploads/${user.avatarUploadId}` : null,
+      bannerUrl: user.bannerUploadId ? `/api/v1/uploads/${user.bannerUploadId}` : null,
       online: user.isBot ? true : online,
       karma: user.karma.value,
       karmaCategory: user.karma.category,

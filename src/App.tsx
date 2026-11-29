@@ -132,6 +132,8 @@ export default function App() {
           id: friend.id,
           nickname: friend.nickname,
           elo: friend.elo,
+          avatarUrl: friend.avatarUrl,
+          bannerUrl: friend.bannerUrl,
           online: friend.online,
         })),
       );

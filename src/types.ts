@@ -207,6 +207,7 @@ export interface FriendView {
   nickname: string;
   elo: number;
   avatarUrl: string | null;
+  bannerUrl: string | null;
   online: boolean;
   karma: number;
   karmaCategory: string;

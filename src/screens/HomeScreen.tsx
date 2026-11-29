@@ -16,6 +16,8 @@ export interface PartyMember {
   id: string;
   nickname: string;
   elo: number;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
   online: boolean;
 }
 
@@ -133,13 +135,19 @@ export default function HomeScreen({
         <Card head="Ваш состав" action={<span className="muted small">{party.length + 1}/5</span>}>
           <div className="party-row">
             <div className="party-slot filled">
-              <div className="avatar sm">{me.nickname.slice(0, 1).toUpperCase()}</div>
+              <div className={`party-banner${me.bannerUrl ? '' : ' placeholder'}`} style={me.bannerUrl ? { backgroundImage: `url(${me.bannerUrl})` } : undefined} />
+              <div className="avatar sm party-avatar">
+                {me.avatarUrl ? <img src={me.avatarUrl} alt="аватар" /> : me.nickname.slice(0, 1).toUpperCase()}
+              </div>
               <span className="small">{me.nickname}</span>
               <span className="muted tiny">{me.elo}</span>
             </div>
             {party.map((p) => (
               <button key={p.id} className="party-slot filled" onClick={() => onToggleParty(p)} title="Убрать из пати">
-                <div className="avatar sm">{p.nickname.slice(0, 1).toUpperCase()}</div>
+                <div className={`party-banner${p.bannerUrl ? '' : ' placeholder'}`} style={p.bannerUrl ? { backgroundImage: `url(${p.bannerUrl})` } : undefined} />
+                <div className="avatar sm party-avatar">
+                  {p.avatarUrl ? <img src={p.avatarUrl} alt="аватар" /> : p.nickname.slice(0, 1).toUpperCase()}
+                </div>
                 <span className="small">{p.nickname}</span>
                 <span className="muted tiny">{p.elo}</span>
               </button>
