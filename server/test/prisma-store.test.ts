@@ -87,15 +87,15 @@ test('PrismaStore: загрузка из MySQL-строк и построчна�
   client.__tables.set('session', new Map([['s1', { id: 's1', tokenHash: 'hash', userId: 'u1', createdAt: 5n, expiresAt: 9n }]]));
 
   const store = new PrismaStore({
-    url: 'mysql://clutch:clutch@127.0.0.1:3306/clutch',
+    url: 'postgres://clutch:clutch@127.0.0.1:5432/clutch',
     clientFactory: async () => client,
   });
 
   await store.init();
-  assert.equal(store.driver, 'mysql');
+  assert.equal(store.driver, 'sql');
   assert.equal(store.data.users.length, 1);
   assert.equal(store.data.users[0].nickname, 'existing');
-  assert.equal(store.data.users[0].elo5, 900);
+  assert.equal(store.data.users[0].elo, 900);
   assert.equal(store.data.sessions[0].expiresAt, 9, 'BigInt превращается в number');
   assert.equal(store.data.matches.length, 0);
 
@@ -105,7 +105,7 @@ test('PrismaStore: загрузка из MySQL-строк и построчна�
   assert.equal(client.__writes.transactions, 0);
 
   // Меняем игрока, добавляем матч и удаляем сессию.
-  store.data.users[0].elo5 = 950;
+  store.data.users[0].elo = 950;
   store.data.users[0].karma = { value: 4.6, count: 3, uniqueRaters: 3, category: 'EXCELLENT', low: false };
   (store.data as Db).matches.push({
     id: 'm1',

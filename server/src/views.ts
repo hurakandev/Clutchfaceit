@@ -82,12 +82,9 @@ export interface MeView {
   cfProfileId: string | null;
   role: Role;
   status: AccountStatus;
-  elo5: number;
-  elo1: number;
-  bestElo5: number;
-  bestElo1: number;
-  level5: string;
-  level1: string;
+  elo: number;
+  bestElo: number;
+  level: string;
   stats: Record<Mode, { played: number; wins: number; losses: number }>;
   karma: KarmaSummary;
   cooldownUntil: number;
@@ -248,12 +245,9 @@ export function toMeView(
     cfProfileId: user.cfProfileId,
     role: user.role,
     status: opts.status,
-    elo5: user.elo5,
-    elo1: user.elo1,
-    bestElo5: user.bestElo5,
-    bestElo1: user.bestElo1,
-    level5: getLevel(user.elo5).label,
-    level1: getLevel(user.elo1).label,
+    elo: user.elo,
+    bestElo: user.bestElo,
+    level: getLevel(user.elo).label,
     stats: user.stats,
     karma: user.karma,
     cooldownUntil: user.cooldownUntil,

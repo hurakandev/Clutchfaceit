@@ -587,17 +587,16 @@ export function createApp(opts: AppOptions = {}): AppHandle {
 
   router.add('POST', '/api/v1/admin/users/:id/elo', (ctx) => {
     const actor = staffActorId(ctx);
-    const mode = ctx.body?.mode === '1v1' ? '1v1' : '5v5';
     const value = Number(ctx.body?.value);
     if (!Number.isFinite(value)) throw badRequest('BAD_VALUE', 'Не передано значение ELO.');
-    const updated = game.setElo(ctx.params.id, mode, value);
+    const updated = game.setElo(ctx.params.id, value);
     game.audit({
       actorId: actor,
       action: 'players.elo.adjust',
       targetType: 'user',
       targetId: ctx.params.id,
       reason: String(ctx.body?.reason ?? ''),
-      meta: { mode, value },
+      meta: { value },
     });
     return { me: game.snapshot(updated.id).me };
   });
@@ -834,10 +833,9 @@ export function createApp(opts: AppOptions = {}): AppHandle {
   router.add('POST', '/api/v1/dev/elo', (ctx) => {
     requireDev();
     const user = requireUser(ctx);
-    const mode = ctx.body?.mode === '1v1' ? '1v1' : '5v5';
     const value = Number(ctx.body?.value);
     if (!Number.isFinite(value)) throw badRequest('BAD_VALUE', 'Не передано значение ELO.');
-    return { me: game.snapshot(game.setElo(user.id, mode, value).id).me };
+    return { me: game.snapshot(game.setElo(user.id, value).id).me };
   });
 
   router.add('POST', '/api/v1/dev/role', (ctx) => {

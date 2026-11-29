@@ -96,7 +96,7 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
                   <strong>{friend.nickname}</strong>
                   {friend.online && <span className="online-dot" style={{ marginLeft: 6 }} />}
                   <div className="muted tiny">
-                    {friend.elo5} / {friend.elo1} ELO · карма{' '}
+                    {friend.elo} ELO · карма{' '}
                     <span style={{ color: KARMA_COLOR[friend.karmaCategory] }}>
                       {friend.karma ? friend.karma.toFixed(1) : '—'}
                     </span>
@@ -163,7 +163,7 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
                 <div>
                   <strong>{player.nickname}</strong>
                   <div className="muted tiny">
-                    {player.elo5} ELO · карма {player.karma ? player.karma.toFixed(1) : '—'}
+                    {player.elo} ELO · карма {player.karma ? player.karma.toFixed(1) : '—'}
                     {player.online ? ' · в сети' : ''}
                   </div>
                 </div>

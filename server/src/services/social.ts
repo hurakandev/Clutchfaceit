@@ -1,4 +1,5 @@
 import { badRequest, conflict, forbidden, notFound } from '../errors';
+import { getLevel } from '../../../shared/rules';
 import type { DirectMessage, FriendRequest, Friendship, User } from '../types';
 import type { ServiceCtx } from './ctx';
 import { socialAllowed } from './sanctions';
@@ -16,10 +17,8 @@ const LINK_RE = /(https?:\/\/|www\.|t\.me\/|tg:\/\/)/i;
 export interface FriendView {
   id: string;
   nickname: string;
-  elo5: number;
-  elo1: number;
-  level5: string;
-  level1: string;
+  elo: number;
+  level: string;
   online: boolean;
   karma: number;
   karmaCategory: string;
@@ -90,10 +89,8 @@ export class SocialService {
     return {
       id: user.id,
       nickname: user.nickname,
-      elo5: user.elo5,
-      elo1: user.elo1,
-      level5: '',
-      level1: '',
+      elo: user.elo,
+      level: getLevel(user.elo).label,
       online: user.isBot ? true : online,
       karma: user.karma.value,
       karmaCategory: user.karma.category,
@@ -132,8 +129,7 @@ export class SocialService {
       .map((u) => ({
         id: u.id,
         nickname: u.nickname,
-        elo5: u.elo5,
-        elo1: u.elo1,
+        elo: u.elo,
         karma: u.karma.value,
         karmaCategory: u.karma.category,
         relationship: this.relationship(viewerId, u.id),

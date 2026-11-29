@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { getLevel } from '../data';
 import type { AppConfigView, HistoryItem, MeView } from '../types';
 import { Card, Chip, ListRow } from '../components/ui';
+import LevelRing from '../components/LevelRing';
 import InventoryScreen from './InventoryScreen';
 import SettingsScreen from './SettingsScreen';
 import SupportScreen from './SupportScreen';
@@ -40,14 +40,10 @@ export default function ProfileScreen({
   function stats(mode: (typeof modes)[number]) {
     const list = history.filter((m) => m.mode === mode);
     const wins = list.filter((m) => m.won).length;
-    const elo = mode === '5v5' ? me.elo5 : me.elo1;
-    const best = Math.max(mode === '5v5' ? me.bestElo5 : me.bestElo1, ...list.map((m) => m.eloAfter), elo);
     return {
       played: me.stats[mode].played || list.length,
       wins: me.stats[mode].wins || wins,
       losses: me.stats[mode].losses || list.length - wins,
-      best,
-      elo,
     };
   }
 
@@ -102,20 +98,23 @@ export default function ProfileScreen({
       </Card>
       {notice && <p className="muted tiny">{notice}</p>}
 
+      <Card className="profile-elo">
+        <div className="player-top">
+          <div className="player-meta">
+            <div className="muted small">Рейтинг</div>
+            <div className="nick">{me.elo} ELO</div>
+            <div className="muted tiny">BEST {me.bestElo} · уровень {me.level}</div>
+          </div>
+          <LevelRing elo={me.elo} size={88} />
+        </div>
+      </Card>
+
       {modes.map((mode) => {
         const s = stats(mode);
         const winRate = s.played ? Math.round((s.wins / s.played) * 100) : 0;
         return (
-          <Card
-            key={mode}
-            head={`Ranked ${mode}`}
-            action={
-              <Chip color={getLevel(s.elo).color}>LEVEL {getLevel(s.elo).label}</Chip>
-            }
-          >
+          <Card key={mode} head={`Статистика ${mode}`}>
             <div className="stat-grid">
-              <Stat label="ELO" value={s.elo} />
-              <Stat label="BEST ELO" value={s.best} />
               <Stat label="Матчи" value={s.played} />
               <Stat label="Победы" value={s.wins} />
               <Stat label="Поражения" value={s.losses} />

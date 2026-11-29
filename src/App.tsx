@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, getToken, setToken, subscribeSnapshots } from './api';
-import { getLevel, type Mode } from './data';
+import { type Mode } from './data';
 import MatchScreen from './match/MatchScreen';
 import AdminScreen from './screens/AdminScreen';
 import HomeScreen, { type PartyMember } from './screens/HomeScreen';
@@ -131,7 +131,7 @@ export default function App() {
         friendsResponse.friends.map((friend) => ({
           id: friend.id,
           nickname: friend.nickname,
-          elo5: friend.elo5,
+          elo: friend.elo,
           online: friend.online,
         })),
       );
@@ -415,7 +415,7 @@ export default function App() {
       {error && <div className="toast error-toast">{error}</div>}
 
       <div className="app-footer muted tiny">
-        {me.nickname} · {me.elo5} ELO 5v5 · {me.elo1} ELO 1v1 · {getLevel(me.elo5).label} LVL · роль {me.role}
+        {me.nickname} · {me.elo} ELO · {me.level} LVL · роль {me.role}
         {me.telegramId ? ` · TG ${me.telegramId}` : ''}
         {config?.devMode && (
           <>

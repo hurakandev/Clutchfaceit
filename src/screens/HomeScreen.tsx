@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { TOURNAMENTS, featuredTournaments, formatDate, formatPrize, getLevel, type Mode } from '../data';
+import { TOURNAMENTS, featuredTournaments, formatDate, formatPrize, type Mode } from '../data';
 import { useNow } from '../hooks';
 import type { MeView, QueueView } from '../types';
 import { Card, EmptyState } from '../components/ui';
+import LevelRing from '../components/LevelRing';
 
 export interface PartyMember {
   id: string;
   nickname: string;
-  elo5: number;
+  elo: number;
   online: boolean;
 }
 
@@ -52,10 +53,10 @@ export default function HomeScreen({
 }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const now = useNow();
-  const elo = mode === '5v5' ? me.elo5 : me.elo1;
-  const level = getLevel(elo);
   const inQueue = !!queue;
   const cooldownLeft = me.cooldownUntil > now + offset ? Math.ceil((me.cooldownUntil - (now + offset)) / 60_000) : 0;
+  const totalWins = me.stats['5v5'].wins + me.stats['1v1'].wins;
+  const totalLosses = me.stats['5v5'].losses + me.stats['1v1'].losses;
 
   return (
     <div className="screen">
@@ -66,30 +67,12 @@ export default function HomeScreen({
           <div className="avatar">{me.nickname.slice(0, 1).toUpperCase()}</div>
           <div className="player-meta">
             <div className="nick">{me.nickname}</div>
-            <div className="muted small">5v5: {me.elo5} ELO</div>
-            <div className="muted small">1v1: {me.elo1} ELO</div>
-          </div>
-          <div className="level-ring" style={{ width: 64, height: 64 }}>
-            <div className="level-badge" style={{ color: level.color }}>
-              LVL {level.label}
+            <div className="muted small">{me.elo} ELO · BEST {me.bestElo}</div>
+            <div className="muted tiny">
+              Всего {totalWins}W/{totalLosses}L · режим: {mode === '5v5' ? '5v5' : '1v1'}
             </div>
           </div>
-        </div>
-        <div className="elo-pair">
-          <div className={mode === '5v5' ? 'elo-box active' : 'elo-box'}>
-            <span className="muted small">Ranked 5v5</span>
-            <strong>{me.elo5} ELO</strong>
-            <span className="tiny muted">
-              BEST {me.bestElo5} · W{me.stats['5v5'].wins}/L{me.stats['5v5'].losses}
-            </span>
-          </div>
-          <div className={mode === '1v1' ? 'elo-box active' : 'elo-box'}>
-            <span className="muted small">Ranked 1v1</span>
-            <strong>{me.elo1} ELO</strong>
-            <span className="tiny muted">
-              BEST {me.bestElo1} · W{me.stats['1v1'].wins}/L{me.stats['1v1'].losses}
-            </span>
-          </div>
+          <LevelRing elo={me.elo} size={88} />
         </div>
       </Card>
 
@@ -108,21 +91,18 @@ export default function HomeScreen({
       </Card>
 
       {mode === '5v5' && (
-        <Card
-          head={`Ваш состав`}
-          action={<span className="muted small">{party.length + 1}/5</span>}
-        >
+        <Card head="Ваш состав" action={<span className="muted small">{party.length + 1}/5</span>}>
           <div className="party-row">
             <div className="party-slot filled">
               <div className="avatar sm">{me.nickname.slice(0, 1).toUpperCase()}</div>
               <span className="small">{me.nickname}</span>
-              <span className="muted tiny">{me.elo5}</span>
+              <span className="muted tiny">{me.elo}</span>
             </div>
             {party.map((p) => (
               <button key={p.id} className="party-slot filled" onClick={() => onToggleParty(p)} title="Убрать из пати">
                 <div className="avatar sm">{p.nickname.slice(0, 1).toUpperCase()}</div>
                 <span className="small">{p.nickname}</span>
-                <span className="muted tiny">{p.elo5}</span>
+                <span className="muted tiny">{p.elo}</span>
               </button>
             ))}
             {party.length < 4 && (
@@ -151,7 +131,7 @@ export default function HomeScreen({
                   .map((c) => (
                     <div key={c.id} className="list-row">
                       <span>
-                        <strong>{c.nickname}</strong> <span className="muted tiny">{c.elo5} ELO</span>
+                        <strong>{c.nickname}</strong> <span className="muted tiny">{c.elo} ELO</span>
                       </span>
                       <button
                         className="btn btn-small"

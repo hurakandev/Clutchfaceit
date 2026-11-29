@@ -190,18 +190,17 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                   <span className={user.status === 'ACTIVE' ? 'muted tiny' : 'error tiny'}>{user.status}</span>
                 </div>
                 <div className="muted tiny">
-                  {user.elo5} / {user.elo1} ELO · карма {user.karma.toFixed(1)} ({user.karmaCategory}) · {user.role}
+                  {user.elo} ELO · карма {user.karma.toFixed(1)} ({user.karmaCategory}) · {user.role}
                   {user.online ? ' · в сети' : ''}
                 </div>
                 <div className="row-gap">
                   <button
                     className="btn btn-small"
                     onClick={() => {
-                      const mode: Mode = window.prompt('Режим: 5v5 или 1v1', '5v5') === '1v1' ? '1v1' : '5v5';
-                      const value = Number(window.prompt('Новое значение ELO', '800') ?? NaN);
+                      const value = Number(window.prompt('Новое значение ELO', String(user.elo)) ?? NaN);
                       if (!Number.isFinite(value)) return;
                       void run(
-                        () => api.adminSetElo(user.id, mode, value, window.prompt('Причина корректировки') ?? ''),
+                        () => api.adminSetElo(user.id, value, window.prompt('Причина корректировки') ?? ''),
                         'ELO обновлён',
                       );
                     }}

@@ -50,10 +50,8 @@ export interface User {
   nickname: string;
   username: string | null;
   cfProfileId: string | null;
-  elo5: number;
-  elo1: number;
-  bestElo5: number;
-  bestElo1: number;
+  elo: number;
+  bestElo: number;
   role: Role;
   createdAt: number;
   lastSeenAt: number;

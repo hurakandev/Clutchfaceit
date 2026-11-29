@@ -94,12 +94,9 @@ export interface MeView {
   cfProfileId: string | null;
   role: 'PLAYER' | 'MODERATOR' | 'ADMIN' | 'OWNER';
   status: 'ACTIVE' | 'RESTRICTED' | 'SUSPENDED' | 'BANNED';
-  elo5: number;
-  elo1: number;
-  bestElo5: number;
-  bestElo1: number;
-  level5: string;
-  level1: string;
+  elo: number;
+  bestElo: number;
+  level: string;
   stats: Record<Mode, { played: number; wins: number; losses: number }>;
   karma: KarmaSummaryView;
   cooldownUntil: number;
@@ -132,8 +129,7 @@ export interface HistoryItem {
 export interface DirectoryPlayer {
   id: string;
   nickname: string;
-  elo5: number;
-  elo1: number;
+  elo: number;
   online: boolean;
   isBot: boolean;
 }
@@ -205,8 +201,7 @@ export type Relationship = 'SELF' | 'FRIEND' | 'INCOMING' | 'OUTGOING' | 'NONE';
 export interface FriendView {
   id: string;
   nickname: string;
-  elo5: number;
-  elo1: number;
+  elo: number;
   online: boolean;
   karma: number;
   karmaCategory: string;
@@ -229,8 +224,7 @@ export interface FriendsResponse {
 export interface DirectorySearchResult {
   id: string;
   nickname: string;
-  elo5: number;
-  elo1: number;
+  elo: number;
   karma: number;
   karmaCategory: string;
   relationship: Relationship;
@@ -356,8 +350,7 @@ export interface AdminUserView {
   telegramId: string | null;
   role: 'PLAYER' | 'MODERATOR' | 'ADMIN' | 'OWNER';
   isBot: boolean;
-  elo5: number;
-  elo1: number;
+  elo: number;
   karma: number;
   karmaCategory: string;
   status: string;

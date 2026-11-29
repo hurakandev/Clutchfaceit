@@ -10,11 +10,11 @@ export interface Candidate {
   size: number;
 }
 
-export function candidateOf(entry: QueueEntry, users: User[], mode: Mode, now: number): Candidate {
+export function candidateOf(entry: QueueEntry, users: User[], _mode: Mode, now: number): Candidate {
   const members = entry.userIds
     .map((id) => users.find((u) => u.id === id))
     .filter((u): u is User => !!u);
-  const elos = members.map((m) => (mode === '5v5' ? m.elo5 : m.elo1));
+  const elos = members.map((m) => m.elo);
   const elo = elos.reduce((a, b) => a + b, 0) / (elos.length || 1);
   return {
     entry,
@@ -79,7 +79,7 @@ export function find1v1(candidates: Candidate[]): [Candidate, Candidate] | null 
 export function splitTeams(
   entries: QueueEntry[],
   users: User[],
-  mode: Mode,
+  _mode: Mode,
 ): { ct: MatchPlayer[]; t: MatchPlayer[] } | null {
   const parties: MatchPlayer[][] = entries.map((e) =>
     e.userIds
@@ -88,7 +88,7 @@ export function splitTeams(
       .map((u) => ({
         userId: u.id,
         nickname: u.nickname,
-        elo: mode === '5v5' ? u.elo5 : u.elo1,
+        elo: u.elo,
         side: 'ct' as Side,
         accepted: false,
         acceptedAt: null,

@@ -53,8 +53,8 @@ export function levelProgress(elo: number): number {
   return Math.min(1, Math.max(0, (elo - band.min) / (band.max + 1 - band.min)));
 }
 
-export function eloOf(p: { elo5: number; elo1: number }, mode: Mode): number {
-  return mode === '5v5' ? p.elo5 : p.elo1;
+export function eloOf(p: { elo: number }, _mode: Mode): number {
+  return p.elo;
 }
 
 export function avg(nums: number[]): number {

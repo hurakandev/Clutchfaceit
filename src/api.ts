@@ -112,7 +112,7 @@ export const api = {
   devOutbox: () => request<{ messages: BotMessageView[] }>('GET', '/dev/outbox?limit=40'),
   devPress: (messageId: string, index: number) => request<{ ok: true }>('POST', '/dev/bot/press', { messageId, index }),
   devBotText: (telegramId: string, text: string) => request<{ ok: true }>('POST', '/dev/bot/text', { telegramId, text }),
-  devElo: (mode: Mode, value: number) => request<{ me: MeView }>('POST', '/dev/elo', { mode, value }),
+  devElo: (value: number) => request<{ me: MeView }>('POST', '/dev/elo', { value }),
   devRole: (role: string) => request<{ me: MeView }>('POST', '/dev/role', { role }),
   devDemoSearch: (mode: Mode, bots: number) => request<Snapshot>('POST', '/dev/demo/search', { mode, bots }),
   devReset: () => request<{ ok: true }>('POST', '/dev/reset'),
@@ -199,8 +199,8 @@ export const api = {
       scoreB,
       noShow,
     }),
-  adminSetElo: (userId: string, mode: Mode, value: number, reason: string) =>
-    request<{ me: MeView }>('POST', `/admin/users/${userId}/elo`, { mode, value, reason }),
+  adminSetElo: (userId: string, value: number, reason: string) =>
+    request<{ me: MeView }>('POST', `/admin/users/${userId}/elo`, { value, reason }),
   adminSanction: (userId: string, level: string, reason: string, hours: number) =>
     request<{ sanction: { id: string } }>('POST', `/admin/users/${userId}/sanction`, { level, reason, hours }),
   adminLiftSanction: (sanctionId: string, reason: string) =>

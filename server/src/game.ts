@@ -5,6 +5,7 @@ import {
   START_ELO,
   applyElo,
   avg,
+  getLevel,
   searchRange,
   validateParty,
   validateScore,
@@ -190,10 +191,8 @@ export class Game {
       nickname,
       username: data.username ?? null,
       cfProfileId: null,
-      elo5: elo,
-      elo1: elo,
-      bestElo5: elo,
-      bestElo1: elo,
+      elo,
+      bestElo: elo,
       role: data.role ?? 'PLAYER',
       createdAt: now,
       lastSeenAt: now,
@@ -256,16 +255,11 @@ export class Game {
     });
   }
 
-  setElo(userId: string, mode: Mode, value: number): User {
+  setElo(userId: string, value: number): User {
     const user = this.requireUser(userId);
     const next = Math.max(ELO_FLOOR, Math.round(value));
-    if (mode === '5v5') {
-      user.elo5 = next;
-      user.bestElo5 = Math.max(user.bestElo5, next);
-    } else {
-      user.elo1 = next;
-      user.bestElo1 = Math.max(user.bestElo1, next);
-    }
+    user.elo = next;
+    user.bestElo = Math.max(user.bestElo, next);
     this.changed();
     return user;
   }
@@ -277,8 +271,7 @@ export class Game {
       .map((u) => ({
         id: u.id,
         nickname: u.nickname,
-        elo5: u.elo5,
-        elo1: u.elo1,
+        elo: u.elo,
         online: now - u.lastSeenAt < ONLINE_WINDOW_MS,
         isBot: u.isBot,
       }))
@@ -425,7 +418,7 @@ export class Game {
     }
     const user = this.upsertTelegramUser({ id: telegramId });
     this.sendMessage(user.id, 'hello', {
-      text: `Привет, ${user.nickname}! Это бот CLUTCH.GG.\n5v5: ${user.elo5} ELO · 1v1: ${user.elo1} ELO`,
+      text: `Привет, ${user.nickname}! Это бот CLUTCH.GG.\nРейтинг: ${user.elo} ELO · уровень ${getLevel(user.elo).label}`,
       buttons: [[{ text: '🏠 Открыть CLUTCH.GG', action: 'open' }]],
     });
     this.changed();
@@ -649,7 +642,7 @@ export class Game {
       if (!memberVerdict.ok) throw conflict('MEMBER_COOLDOWN', `${member.nickname}: ${memberVerdict.reason}`);
     }
     if (mode === '5v5') {
-      const error = validateParty(members.map((m) => m.elo5));
+      const error = validateParty(members.map((m) => m.elo));
       if (error) throw badRequest('PARTY_INVALID', error);
     }
     const entry: QueueEntry = {
@@ -675,7 +668,7 @@ export class Game {
   /** Демо: поставить меня в очередь с N ботами рядом по ELO. */
   demoQueue(userId: string, mode: Mode, botCount: number): void {
     const me = this.requireUser(userId);
-    const base = mode === '5v5' ? me.elo5 : me.elo1;
+    const base = me.elo;
     const need = mode === '5v5' ? 9 : 1;
     const count = Math.max(0, Math.min(botCount, need));
     for (let i = 0; i < count; i++) {
@@ -1085,15 +1078,10 @@ export class Game {
     const winner: Side = ctScore > tScore ? 'ct' : 't';
     const elo = match.players.map((p) => {
       const user = this.requireUser(p.userId);
-      const before = match.mode === '5v5' ? user.elo5 : user.elo1;
+      const before = user.elo;
       const result = applyElo(match.mode, before, p.side === winner);
-      if (match.mode === '5v5') {
-        user.elo5 = result.after;
-        user.bestElo5 = Math.max(user.bestElo5, result.after);
-      } else {
-        user.elo1 = result.after;
-        user.bestElo1 = Math.max(user.bestElo1, result.after);
-      }
+      user.elo = result.after;
+      user.bestElo = Math.max(user.bestElo, result.after);
       user.stats[match.mode].played += 1;
       if (p.side === winner) user.stats[match.mode].wins += 1;
       else user.stats[match.mode].losses += 1;
@@ -1545,8 +1533,7 @@ export class Game {
         telegramId: u.telegramId,
         role: u.role,
         isBot: u.isBot,
-        elo5: u.elo5,
-        elo1: u.elo1,
+        elo: u.elo,
         karma: u.karma.value,
         karmaCategory: u.karma.category,
         status: accountStatus(u, this.db.sanctions, now),

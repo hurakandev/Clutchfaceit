@@ -19,10 +19,8 @@ model User {
   nickname      String   @unique
   username      String?
   cfProfileId   String?  @unique
-  elo5          Int      @default(800)
-  elo1          Int      @default(800)
-  bestElo5      Int      @default(800)
-  bestElo1      Int      @default(800)
+  elo           Int      @default(800)
+  bestElo       Int      @default(800)
   role          String   @default("PLAYER")
   createdAt     BigInt
   lastSeenAt    BigInt
