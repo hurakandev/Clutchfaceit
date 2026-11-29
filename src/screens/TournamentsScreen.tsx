@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { formatDate, type Mode } from '../data';
 import type { TournamentDetailView, TournamentView } from '../types';
+import { Card, Chip, EmptyState, ScreenHeader } from '../components/ui';
 
 function prizeLabel(t: TournamentView): string {
   if (t.prizeType === 'NONE' || !t.prizeAmount) return 'Без приза';
@@ -56,7 +57,8 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
 
   return (
     <div className="screen">
-      <h1 className="screen-title">Турниры</h1>
+      <ScreenHeader title="Турниры" right={<Chip>{list.length} в списке</Chip>} />
+
       <div className="seg">
         {(['all', '5v5', '1v1'] as const).map((f) => (
           <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
@@ -66,9 +68,16 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
       </div>
 
       {error && <p className="error small">{error}</p>}
-      {loading && <p className="muted center">Загрузка…</p>}
+      {loading && <p className="muted center">Загрузка...</p>}
+
       {!loading && list.length === 0 && (
-        <p className="muted center">Турниров нет. Создавать турниры может только администратор.</p>
+        <Card>
+          <EmptyState
+            icon="♛"
+            title="Турниров пока нет"
+            hint="Создавать турниры может только администратор — загляни позже"
+          />
+        </Card>
       )}
 
       {list.map((tournament) => {
@@ -76,11 +85,7 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
         const open = tournament.status === 'REGISTRATION OPEN';
         const full = tournament.registered >= tournament.capacity;
         return (
-          <div key={tournament.id} className="card tour-card">
-            <div className="card-head">
-              <span className="tour-title">{tournament.title}</span>
-              <span className="chip">{tournament.mode}</span>
-            </div>
+          <Card key={tournament.id} className="tour-card" head={<span className="tour-title">{tournament.title}</span>} action={<Chip>{tournament.mode}</Chip>}>
             <div className="tour-meta">
               <span className="accent">{prizeLabel(tournament)}</span>
               <span className="muted small">{formatDate(tournament.startsAt)}</span>
@@ -102,7 +107,7 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
                 </button>
               )}
             </div>
-          </div>
+          </Card>
         );
       })}
 

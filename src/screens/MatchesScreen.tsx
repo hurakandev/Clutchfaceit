@@ -1,14 +1,35 @@
 import { useState } from 'react';
 import { formatDate, type Mode } from '../data';
 import type { HistoryItem } from '../types';
+import { Card, EmptyState, Chip } from '../components/ui';
 
-export default function MatchesScreen({ history, loading }: { history: HistoryItem[]; loading: boolean }) {
+export default function MatchesScreen({
+  history,
+  loading,
+  hasActiveMatch,
+}: {
+  history: HistoryItem[];
+  loading: boolean;
+  hasActiveMatch: boolean;
+}) {
   const [filter, setFilter] = useState<'all' | Mode>('all');
   const list = history.filter((m) => filter === 'all' || m.mode === filter);
 
   return (
     <div className="screen">
-      <h1 className="screen-title">Матчи</h1>
+      <div className="screen-header">
+        <h1 className="screen-title" style={{ flex: 1 }}>
+          Матчи
+        </h1>
+        <Chip>{history.length} завершено</Chip>
+      </div>
+
+      {hasActiveMatch && (
+        <Card head="Текущий матч">
+          <p className="muted small">Матч в процессе — следите за оверлеем на главной.</p>
+        </Card>
+      )}
+
       <div className="seg">
         {(['all', '5v5', '1v1'] as const).map((f) => (
           <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
@@ -16,8 +37,19 @@ export default function MatchesScreen({ history, loading }: { history: HistoryIt
           </button>
         ))}
       </div>
-      {loading && <p className="muted center">Загрузка…</p>}
-      {!loading && list.length === 0 && <p className="muted center">Завершённых матчей пока нет.</p>}
+
+      {loading && <p className="muted center">Загрузка...</p>}
+
+      {!loading && list.length === 0 && (
+        <Card>
+          <EmptyState
+            icon="⚔"
+            title="Завершённых матчей пока нет"
+            hint="Сыграйте первый матч — история и статистика появятся здесь"
+          />
+        </Card>
+      )}
+
       {list.map((m) => (
         <div key={m.matchId} className={`card match-row ${m.won ? 'win' : 'loss'}`}>
           <div>

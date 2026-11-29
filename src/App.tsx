@@ -321,7 +321,7 @@ export default function App() {
             onOpenBotConsole={() => setBotConsole(true)}
           />
         )}
-        {tab === 'matches' && <MatchesScreen history={history} loading={historyLoading} />}
+        {tab === 'matches' && <MatchesScreen history={history} loading={historyLoading} hasActiveMatch={!!activeMatch} />}
         {tab === 'profile' && (
           <ProfileScreen
             me={me}

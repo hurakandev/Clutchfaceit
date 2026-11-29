@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { getLevel } from '../data';
 import type { HistoryItem, MeView } from '../types';
+import { Card, Chip, ListRow } from '../components/ui';
+import InventoryScreen from './InventoryScreen';
+import SettingsScreen from './SettingsScreen';
+import SupportScreen from './SupportScreen';
+import PremiumScreen from './PremiumScreen';
 
 const KARMA_COLOR: Record<string, string> = {
   EXCELLENT: '#22C55E',
@@ -9,6 +14,8 @@ const KARMA_COLOR: Record<string, string> = {
   LOW: '#EF4444',
   NEW: '#9CA3AF',
 };
+
+type ProfileView = 'main' | 'inventory' | 'settings' | 'support' | 'premium';
 
 export default function ProfileScreen({
   me,
@@ -21,8 +28,13 @@ export default function ProfileScreen({
   onOpenFriends: () => void;
   onOpenMessages: () => void;
 }) {
-  const [comingSoon, setComingSoon] = useState<string | null>(null);
+  const [view, setView] = useState<ProfileView>('main');
   const modes = ['5v5', '1v1'] as const;
+
+  if (view === 'inventory') return <InventoryScreen onBack={() => setView('main')} />;
+  if (view === 'settings') return <SettingsScreen onBack={() => setView('main')} />;
+  if (view === 'support') return <SupportScreen onBack={() => setView('main')} />;
+  if (view === 'premium') return <PremiumScreen onBack={() => setView('main')} />;
 
   function stats(mode: (typeof modes)[number]) {
     const list = history.filter((m) => m.mode === mode);
@@ -40,7 +52,9 @@ export default function ProfileScreen({
 
   return (
     <div className="screen">
-      <section className="card profile-head">
+      <h1 className="screen-title">Профиль</h1>
+
+      <Card className="profile-head">
         <div className="banner" />
         <div className="avatar lg">{me.nickname.slice(0, 1).toUpperCase()}</div>
         <div className="nick">{me.nickname}</div>
@@ -49,17 +63,16 @@ export default function ProfileScreen({
           {me.cfProfileId ? ` · ${me.cfProfileId}` : ''}
         </div>
         <div className="badges">
-          <span className="chip" style={{ color: KARMA_COLOR[me.karma.category] }}>
+          <Chip color={KARMA_COLOR[me.karma.category]}>
             KARMA · {me.karma.category} {me.karma.value ? me.karma.value.toFixed(1) : ''}
-          </span>
-          <span className="chip">Друзья · {me.friends}/50</span>
-          {me.telegramId && <span className="chip">TG {me.telegramId}</span>}
-          {me.status !== 'ACTIVE' && <span className="chip error-text">{me.status}</span>}
+          </Chip>
+          <Chip>Друзья · {me.friends}/50</Chip>
+          {me.telegramId && <Chip>TG {me.telegramId}</Chip>}
+          {me.status !== 'ACTIVE' && <Chip color={KARMA_COLOR.LOW}>{me.status}</Chip>}
         </div>
-      </section>
+      </Card>
 
-      <section className="card">
-        <div className="card-head">Карма</div>
+      <Card head="Карма">
         <div className="karma-row">
           <div className="karma-value" style={{ color: KARMA_COLOR[me.karma.category] }}>
             {me.karma.value ? me.karma.value.toFixed(1) : '—'}
@@ -72,41 +85,28 @@ export default function ProfileScreen({
             <div className="muted tiny">Учитываются последние 50 оценок за 90 дней.</div>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <section className="card">
-        <div className="list-row link-row" onClick={onOpenFriends} role="button">
-          <span>Друзья</span>
-          <span className="muted">›</span>
-        </div>
-        <div className="list-row link-row" onClick={onOpenMessages} role="button">
-          <span>Личные сообщения</span>
-          <span className="muted">›</span>
-        </div>
-        {['Инвентарь', 'Настройки', 'Поддержка'].map((item) => (
-          <div
-            key={item}
-            className="list-row link-row"
-            role="button"
-            onClick={() => setComingSoon(`${item} — раздел в разработке`)}
-          >
-            <span>{item}</span>
-            <span className="muted">›</span>
-          </div>
-        ))}
-      </section>
+      <Card>
+        <ListRow left="Друзья" right="›" onClick={onOpenFriends} />
+        <ListRow left="Личные сообщения" right="›" onClick={onOpenMessages} />
+        <ListRow left="Инвентарь" right="›" onClick={() => setView('inventory')} />
+        <ListRow left="Премиум" right={<Chip color="#f97316">CLUTCH+</Chip>} onClick={() => setView('premium')} />
+        <ListRow left="Настройки" right="›" onClick={() => setView('settings')} />
+        <ListRow left="Поддержка" right="›" onClick={() => setView('support')} />
+      </Card>
 
       {modes.map((mode) => {
         const s = stats(mode);
         const winRate = s.played ? Math.round((s.wins / s.played) * 100) : 0;
         return (
-          <section key={mode} className="card">
-            <div className="card-head">
-              <span>Ranked {mode}</span>
-              <span className="chip" style={{ color: getLevel(s.elo).color }}>
-                LEVEL {getLevel(s.elo).label}
-              </span>
-            </div>
+          <Card
+            key={mode}
+            head={`Ranked ${mode}`}
+            action={
+              <Chip color={getLevel(s.elo).color}>LEVEL {getLevel(s.elo).label}</Chip>
+            }
+          >
             <div className="stat-grid">
               <Stat label="ELO" value={s.elo} />
               <Stat label="BEST ELO" value={s.best} />
@@ -115,15 +115,9 @@ export default function ProfileScreen({
               <Stat label="Поражения" value={s.losses} />
               <Stat label="Win rate" value={`${winRate}%`} />
             </div>
-          </section>
+          </Card>
         );
       })}
-
-      {comingSoon && (
-        <p className="muted tiny" style={{ padding: '4px 12px 10px' }}>
-          {comingSoon}
-        </p>
-      )}
     </div>
   );
 }

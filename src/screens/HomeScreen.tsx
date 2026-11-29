@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TOURNAMENTS, featuredTournaments, formatDate, formatPrize, getLevel, type Mode } from '../data';
 import { useNow } from '../hooks';
 import type { MeView, QueueView } from '../types';
+import { Card, EmptyState } from '../components/ui';
 
 export interface PartyMember {
   id: string;
@@ -58,7 +59,9 @@ export default function HomeScreen({
 
   return (
     <div className="screen">
-      <section className="card player-card">
+      <h1 className="screen-title">Главная</h1>
+
+      <Card className="player-card">
         <div className="player-top">
           <div className="avatar">{me.nickname.slice(0, 1).toUpperCase()}</div>
           <div className="player-meta">
@@ -88,23 +91,27 @@ export default function HomeScreen({
             </span>
           </div>
         </div>
-      </section>
+      </Card>
 
-      <div className="seg">
-        <button className={mode === '5v5' ? 'active' : ''} onClick={() => onMode('5v5')} disabled={inQueue || busy}>
-          5v5 Ranked
-        </button>
-        <button className={mode === '1v1' ? 'active' : ''} onClick={() => onMode('1v1')} disabled={inQueue || busy}>
-          1v1 Duel
-        </button>
-      </div>
+      <Card head="Режим">
+        <div className="seg">
+          <button className={mode === '5v5' ? 'active' : ''} onClick={() => onMode('5v5')} disabled={inQueue || busy}>
+            5v5 Ranked
+          </button>
+          <button className={mode === '1v1' ? 'active' : ''} onClick={() => onMode('1v1')} disabled={inQueue || busy}>
+            1v1 Duel
+          </button>
+        </div>
+        {mode === '1v1' && (
+          <p className="muted small">Пати доступно только в режиме 5v5. В 1v1 подбирается один соперник.</p>
+        )}
+      </Card>
 
-      {mode === '5v5' ? (
-        <section className="card">
-          <div className="card-head">
-            <span>ВАШ СОСТАВ</span>
-            <span className="muted small">{party.length + 1}/5</span>
-          </div>
+      {mode === '5v5' && (
+        <Card
+          head={`Ваш состав`}
+          action={<span className="muted small">{party.length + 1}/5</span>}
+        >
           <div className="party-row">
             <div className="party-slot filled">
               <div className="avatar sm">{me.nickname.slice(0, 1).toUpperCase()}</div>
@@ -127,54 +134,55 @@ export default function HomeScreen({
           {pickerOpen && (
             <div className="picker">
               <div className="muted small">Только друзья онлайн. В пати допустимо 1/2/3/5 человек.</div>
-              {candidates.filter((c) => !party.some((p) => p.id === c.id) && c.online).length === 0 && (
-                <p className="muted small">
-                  Друзей онлайн нет.{' '}
-                  <button className="link" onClick={onOpenFriends}>
-                    Найти игроков
-                  </button>
-                </p>
-              )}
-              {candidates
-                .filter((c) => !party.some((p) => p.id === c.id) && c.online)
-                .map((c) => (
-                  <div key={c.id} className="list-row">
-                    <span>
-                      <strong>{c.nickname}</strong> <span className="muted tiny">{c.elo5} ELO</span>
-                    </span>
-                    <button
-                      className="btn btn-small"
-                      onClick={() => {
-                        onToggleParty(c);
-                        setPickerOpen(false);
-                      }}
-                    >
-                      Пригласить
+              {candidates.filter((c) => !party.some((p) => p.id === c.id) && c.online).length === 0 ? (
+                <EmptyState
+                  icon="👥"
+                  title="Друзей онлайн нет"
+                  hint="Пригласите игроков, чтобы собирать пати"
+                  action={
+                    <button className="btn btn-small" onClick={onOpenFriends}>
+                      Найти игроков
                     </button>
-                  </div>
-                ))}
+                  }
+                />
+              ) : (
+                candidates
+                  .filter((c) => !party.some((p) => p.id === c.id) && c.online)
+                  .map((c) => (
+                    <div key={c.id} className="list-row">
+                      <span>
+                        <strong>{c.nickname}</strong> <span className="muted tiny">{c.elo5} ELO</span>
+                      </span>
+                      <button
+                        className="btn btn-small"
+                        onClick={() => {
+                          onToggleParty(c);
+                          setPickerOpen(false);
+                        }}
+                      >
+                        Пригласить
+                      </button>
+                    </div>
+                  ))
+              )}
             </div>
           )}
           {partyError && <p className="error small">{partyError}</p>}
-        </section>
-      ) : (
-        <section className="card">
-          <div className="card-head">1v1 Duel</div>
-          <p className="muted small">Пати доступно только в режиме 5v5. В 1v1 подбирается один соперник.</p>
-        </section>
+        </Card>
       )}
 
       <button className="btn btn-primary btn-play" onClick={onSearch} disabled={inQueue || busy || cooldownLeft > 0}>
-        {cooldownLeft > 0 ? `COOLDOWN ${cooldownLeft} МИН` : inQueue ? 'ПОИСК ИДЁТ…' : 'НАЧАТЬ ПОИСК'}
+        {cooldownLeft > 0 ? `COOLDOWN ${cooldownLeft} МИН` : inQueue ? 'ПОИСК ИДЁТ...' : 'НАЧАТЬ ПОИСК'}
       </button>
 
-      <section>
-        <div className="section-head">
-          <span>ТОП-2 ТУРНИРА</span>
+      <Card
+        head="Топ-2 турнира"
+        action={
           <button className="link" onClick={onOpenTournaments}>
             Все →
           </button>
-        </div>
+        }
+      >
         <div className="tour-list">
           {featuredTournaments(TOURNAMENTS).map((t) => (
             <div key={t.id} className="card tour-card">
@@ -189,11 +197,10 @@ export default function HomeScreen({
             </div>
           ))}
         </div>
-      </section>
+      </Card>
 
       {devMode && (
-        <section className="card dev-card">
-          <div className="card-head">ДЕМО-РЕЖИМ</div>
+        <Card head="Демо-режим">
           <p className="muted small">
             Поиск реальный: в очередь попадают только те, кто нажал «Поиск». Демо-кнопки добавляют ботов в очередь.
           </p>
@@ -211,7 +218,7 @@ export default function HomeScreen({
               Сброс матчей
             </button>
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );
