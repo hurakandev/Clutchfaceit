@@ -20,6 +20,14 @@ export interface KarmaSummary {
   low: boolean;
 }
 
+/** Предмет в инвентаре игрока (экземпляр из каталога). */
+export interface UserItem {
+  id: string;
+  itemId: string;
+  acquiredAt: number;
+  source: 'TOURNAMENT' | 'PREMIUM' | 'REWARD';
+}
+
 export interface UserSettings {
   notifyMatches: boolean;
   notifyMessages: boolean;
@@ -57,6 +65,8 @@ export interface User {
   karma: KarmaSummary;
   /** Пользовательские настройки (уведомления, язык, тема). */
   settings?: UserSettings;
+  /** Предметы инвентаря (награды за турниры и акции). */
+  items?: UserItem[];
 }
 
 export interface Session {

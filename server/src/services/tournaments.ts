@@ -1,5 +1,7 @@
 import { badRequest, conflict, forbidden, notFound } from '../errors';
 import { GAME_FORMAT, type Mode } from '../../../shared/rules';
+import { newId } from '../infra';
+import { itemByPrizeText } from '../items';
 import type { Tournament, TournamentEntry, TournamentMatch, User } from '../types';
 import type { ServiceCtx } from './ctx';
 
@@ -386,17 +388,31 @@ export class TournamentService {
     tournament.status = 'COMPLETED';
     tournament.finishedAt = this.ctx.now();
     const [first, second, third] = this.prizeSplit(tournament.prizeAmount);
+    // Приз-предмет (REWARD_ITEM): выдаём топ-3 участникам по одной копии.
+    const prizeItem = tournament.prizeType === 'REWARD_ITEM' ? itemByPrizeText(tournament.prizeText) : null;
     for (const row of standings) {
       const prize = row.place === 1 ? first : row.place === 2 ? second : row.place === 3 ? third : 0;
+      const itemLine = prizeItem && row.place <= 3 ? ` Предмет «${prizeItem.name}» добавлен в инвентарь.` : '';
       this.ctx.notify(row.userId, 'tournament', {
         text:
           `🏁 Турнир «${tournament.title}» завершён. Место: ${row.place}.` +
-          (prize ? ` Приз: ${prize} ${tournament.prizeType === 'STARS' ? '★' : ''} (выдаётся STAFF в течение 72 часов).` : ''),
+          (prize ? ` Приз: ${prize} ${tournament.prizeType === 'STARS' ? '★' : ''} (выдаётся STAFF в течение 72 часов).` : '') +
+          itemLine,
       });
+      if (prizeItem && row.place <= 3) this.awardItem(row.userId, prizeItem.id, 'TOURNAMENT');
     }
     this.ctx.audit({ actorId: actor.id, action: 'tournament.finish', targetType: 'tournament', targetId: id });
     this.ctx.changed();
     return tournament;
+  }
+
+  private awardItem(userId: string, itemId: string, source: 'TOURNAMENT' | 'PREMIUM' | 'REWARD'): void {
+    const user = this.db.users.find((u) => u.id === userId);
+    if (!user) return;
+    user.items = [
+      ...(user.items ?? []),
+      { id: newId('item'), itemId, acquiredAt: this.ctx.now(), source },
+    ];
   }
 
   private updatePlaces(tournament: Tournament): void {

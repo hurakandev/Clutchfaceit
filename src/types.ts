@@ -170,6 +170,36 @@ export interface UserSettings {
   theme: 'dark' | 'light';
 }
 
+export type ItemKind = 'BADGE' | 'SKIN' | 'CRATE' | 'TITLE';
+export type ItemRarity = 'COMMON' | 'RARE' | 'EPIC' | 'LEGENDARY';
+export type ItemSource = 'TOURNAMENT' | 'PREMIUM' | 'REWARD';
+
+export interface InventoryItemView {
+  id: string;
+  itemId: string;
+  name: string;
+  kind: ItemKind;
+  rarity: ItemRarity;
+  color: string;
+  acquiredAt: number;
+  source: ItemSource;
+}
+
+export interface CatalogItemView {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  rarity: ItemRarity;
+  color: string;
+  description: string;
+  source: ItemSource;
+}
+
+export interface InventoryView {
+  items: InventoryItemView[];
+  catalog: CatalogItemView[];
+}
+
 export type Relationship = 'SELF' | 'FRIEND' | 'INCOMING' | 'OUTGOING' | 'NONE';
 
 export interface FriendView {

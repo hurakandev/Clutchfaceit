@@ -32,6 +32,7 @@ model User {
   acceptMisses  Json
   karma         Json
   settings      Json?
+  items         Json?
 
   @@index([role])
   @@index([lastSeenAt])

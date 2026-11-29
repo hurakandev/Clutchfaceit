@@ -1196,6 +1196,33 @@ button:disabled {
   background: rgba(255, 255, 255, 0.02);
 }
 
+/* Сетка предметов инвентаря */
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.item-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.item-kind {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.item-name {
+  font-weight: 700;
+  margin: 4px 0;
+}
+
 .error-toast {
   border-color: var(--loss);
 }

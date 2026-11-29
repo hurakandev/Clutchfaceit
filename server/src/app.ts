@@ -15,6 +15,7 @@ import {
   type Ctx,
 } from './http';
 import { Store, newId, sleep } from './infra';
+import { ITEM_CATALOG, itemById, rarityColor } from './items';
 import { buildCallbackData, parseUnsignedInitData, verifyInitData } from './telegram';
 import { emptyDb, type BotMessage, type Db, type Role, type UploadKind, type User, type UserSettings } from './types';
 import { createPrismaStore, prismaAvailable } from './store/prisma-store';
@@ -251,6 +252,35 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     if (body.language === 'ru' || body.language === 'en') patch.language = body.language;
     if (body.theme === 'dark' || body.theme === 'light') patch.theme = body.theme;
     return { settings: game.updateUserSettings(user.id, patch) };
+  });
+
+  // --- инвентарь
+
+  router.add('GET', '/api/v1/inventory', (ctx) => {
+    const user = requireUser(ctx);
+    const items = (user.items ?? []).map((it) => {
+      const def = itemById(it.itemId);
+      return {
+        id: it.id,
+        itemId: it.itemId,
+        name: def?.name ?? it.itemId,
+        kind: def?.kind ?? 'BADGE',
+        rarity: def?.rarity ?? 'COMMON',
+        color: def ? rarityColor(def.rarity) : '#9ca3af',
+        acquiredAt: it.acquiredAt,
+        source: it.source,
+      };
+    });
+    const catalog = ITEM_CATALOG.map((def) => ({
+      id: def.id,
+      name: def.name,
+      kind: def.kind,
+      rarity: def.rarity,
+      color: rarityColor(def.rarity),
+      description: def.description,
+      source: def.source,
+    }));
+    return { items, catalog };
   });
   router.add('GET', '/api/v1/matches/history', (ctx) => ({ matches: game.history(requireUser(ctx).id) }));
   router.add('GET', '/api/v1/matches/current', (ctx) => {

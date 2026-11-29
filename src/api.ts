@@ -13,6 +13,7 @@ import type {
   FriendRequestView,
   FriendsResponse,
   HistoryItem,
+  InventoryView,
   KarmaSummaryView,
   MeView,
   Mode,
@@ -91,6 +92,7 @@ export const api = {
   settings: () => request<{ settings: UserSettings }>('GET', '/settings'),
   updateSettings: (patch: Partial<UserSettings>) =>
     request<{ settings: UserSettings }>('PUT', '/settings', patch),
+  inventory: () => request<InventoryView>('GET', '/inventory'),
   history: () => request<{ matches: HistoryItem[] }>('GET', '/matches/history'),
   players: () => request<{ players: DirectoryPlayer[] }>('GET', '/players'),
   search: (mode: Mode, party: string[]) => request<Snapshot>('POST', '/matchmaking/search', { mode, party }),
