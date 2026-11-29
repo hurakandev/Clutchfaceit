@@ -56,6 +56,8 @@ export const COLLECTIONS: CollectionSpec[] = [
       cooldownUntil: big(u.cooldownUntil),
       acceptMisses: u.acceptMisses,
       karma: u.karma,
+      settings: u.settings ?? null,
+      items: u.items ?? [],
     }),
     fromRow: (r) => ({
       id: r.id,
@@ -75,6 +77,8 @@ export const COLLECTIONS: CollectionSpec[] = [
       cooldownUntil: num(r.cooldownUntil),
       acceptMisses: r.acceptMisses ?? [],
       karma: r.karma,
+      settings: r.settings ?? undefined,
+      items: r.items ?? [],
     }),
   },
   {
@@ -460,7 +464,7 @@ export interface PrismaStoreOptions {
  * а изменения синхронизируются построчно (upsert/delete) в транзакциях.
  */
 export class PrismaStore implements Persistence<Db> {
-  readonly driver = 'mysql' as const;
+  readonly driver = 'sql' as const;
   data: Db = emptyDb();
 
   private client: any = null;
@@ -486,18 +490,21 @@ export class PrismaStore implements Persistence<Db> {
   private async createPrismaClient(): Promise<any> {
     const clientPath = process.env.PRISMA_CLIENT_PATH ?? '../generated/prisma/client.js';
     const generated: any = await import(clientPath);
-    const adapterModule: any = await import('@prisma/adapter-mariadb');
+    const adapterModule: any = await import('@prisma/adapter-pg');
     const PrismaClientCtor = generated.PrismaClient ?? generated.default?.PrismaClient ?? generated.default;
-    const AdapterCtor = adapterModule.PrismaMariaDb ?? adapterModule.default;
+    const AdapterCtor = adapterModule.PrismaPg ?? adapterModule.default;
     const url = new URL(this.options.url);
+    const ssl =
+      process.env.MYSQL_SSL === '1' ||
+      url.searchParams.get('sslmode') === 'require' ||
+      url.searchParams.get('sslmode') === 'verify-ca' ||
+      url.searchParams.get('sslmode') === 'verify-full';
+    // pg сам парсит sslmode из строки и включает строгую проверку сертификата —
+    // убираем параметр, чтобы управлять проверкой через опцию ssl ниже.
+    url.searchParams.delete('sslmode');
     const adapter = new AdapterCtor({
-      host: url.hostname,
-      port: Number(url.port || 3306),
-      user: decodeURIComponent(url.username),
-      password: decodeURIComponent(url.password),
-      database: url.pathname.replace(/^\//, ''),
-      connectionLimit: 5,
-      allowPublicKeyRetrieval: true,
+      connectionString: url.toString(),
+      ssl: ssl ? { rejectUnauthorized: false } : undefined,
     });
     return new PrismaClientCtor({ adapter });
   }

@@ -1,5 +1,5 @@
 export interface Persistence<T> {
-  readonly driver: 'json' | 'mysql';
+  readonly driver: 'json' | 'sql';
   data: T;
   init(): Promise<void>;
   touch(): void;

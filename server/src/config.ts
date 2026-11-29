@@ -39,8 +39,8 @@ export interface AppOptions {
   dataFile?: string | null;
   /** Каталог для загруженных файлов (замена S3 в локальном режиме). */
   uploadsDir?: string;
-  /** Драйвер хранилища: json (по умолчанию) или mysql (Prisma). */
-  driver?: 'json' | 'mysql';
+  /** Драйвер хранилища: json (по умолчанию) или sql (Prisma + PostgreSQL). */
+  driver?: 'json' | 'sql';
   durations?: Partial<Durations>;
   botToken?: string;
   /** Ключ для админских endpoints. */

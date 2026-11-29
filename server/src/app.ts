@@ -51,10 +51,10 @@ export function createApp(opts: AppOptions = {}): AppHandle {
   const botServiceKey = process.env.BOT_SERVICE_KEY ?? '';
   const botPolling = botTransport === 'node' && process.env.BOT_POLLING !== '0';
 
-  const requestedDriver = (opts.driver ?? process.env.DB_DRIVER ?? 'json') as 'json' | 'mysql';
-  const driver = requestedDriver === 'mysql' && prismaAvailable() ? 'mysql' : 'json';
+  const requestedDriver = (opts.driver ?? process.env.DB_DRIVER ?? 'json') as 'json' | 'sql';
+  const driver = requestedDriver === 'sql' && prismaAvailable() ? 'sql' : 'json';
   const store: Persistence<Db> =
-    driver === 'mysql' ? createPrismaStore(process.env.DATABASE_URL ?? '') : new Store<Db>(dataFile, emptyDb);
+    driver === 'sql' ? createPrismaStore(process.env.DATABASE_URL ?? '') : new Store<Db>(dataFile, emptyDb);
 
   const config = { durations, botToken, adminKey, devMode, botUsername, driver, botTransport };
 
