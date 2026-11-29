@@ -412,6 +412,10 @@ declare global {
         initData: string;
         ready: () => void;
         expand: () => void;
+        platform?: string;
+        colorScheme?: 'dark' | 'light';
+        onEvent?: (event: string, callback: () => void) => void;
+        offEvent?: (event: string, callback: () => void) => void;
       };
     };
   }

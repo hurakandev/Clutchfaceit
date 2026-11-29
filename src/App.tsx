@@ -63,13 +63,20 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [offset, setOffset] = useState(0);
 
-  // Применяем сохранённую тему до загрузки данных.
+  // Тема: ручной выбор из localStorage, иначе — цветовая схема Telegram WebView.
   useEffect(() => {
-    try {
-      const theme = localStorage.getItem('clutch.theme');
-      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-    } catch {
-      /* ignore */
+    function apply() {
+      let theme = localStorage.getItem('clutch.theme');
+      if (theme !== 'dark' && theme !== 'light') {
+        theme = window.Telegram?.WebApp?.colorScheme === 'light' ? 'light' : 'dark';
+      }
+      document.documentElement.dataset.theme = theme;
+    }
+    apply();
+    // Telegram переключает тему на лету — реагируем, пока нет ручного выбора.
+    const webapp = window.Telegram?.WebApp;
+    if (webapp && typeof webapp.onEvent === 'function') {
+      webapp.onEvent('themeChanged', apply);
     }
   }, []);
 

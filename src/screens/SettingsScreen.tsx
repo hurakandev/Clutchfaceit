@@ -23,7 +23,12 @@ export default function SettingsScreen({ onBack }: { onBack: () => void }) {
       try {
         const result = await api.settings();
         setSettings(result.settings);
-        applyTheme(result.settings.theme);
+        // Применяем тему: ручной выбор (localStorage) или схема Telegram WebView.
+        let theme = localStorage.getItem('clutch.theme');
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = window.Telegram?.WebApp?.colorScheme === 'light' ? 'light' : 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Не удалось загрузить настройки');
       } finally {

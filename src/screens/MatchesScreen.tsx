@@ -14,6 +14,8 @@ export default function MatchesScreen({
 }) {
   const [filter, setFilter] = useState<'all' | Mode>('all');
   const list = history.filter((m) => filter === 'all' || m.mode === filter);
+  const wins = list.filter((m) => m.won).length;
+  const losses = list.length - wins;
 
   return (
     <div className="screen">
@@ -24,12 +26,6 @@ export default function MatchesScreen({
         <Chip>{history.length} завершено</Chip>
       </div>
 
-      {hasActiveMatch && (
-        <Card head="Текущий матч">
-          <p className="muted small">Матч в процессе — следите за оверлеем на главной.</p>
-        </Card>
-      )}
-
       <div className="seg">
         {(['all', '5v5', '1v1'] as const).map((f) => (
           <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
@@ -37,6 +33,20 @@ export default function MatchesScreen({
           </button>
         ))}
       </div>
+
+      {!loading && list.length > 0 && (
+        <div className="stat-grid">
+          <Stat label="Победы" value={wins} />
+          <Stat label="Поражения" value={losses} />
+          <Stat label="Win rate" value={list.length ? `${Math.round((wins / list.length) * 100)}%` : '—'} />
+        </div>
+      )}
+
+      {hasActiveMatch && (
+        <Card head="Текущий матч">
+          <p className="muted small">Матч в процессе — следите за оверлеем на главной.</p>
+        </Card>
+      )}
 
       {loading && <p className="muted center">Загрузка...</p>}
 
@@ -71,6 +81,15 @@ export default function MatchesScreen({
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="stat">
+      <span className="muted tiny">{label}</span>
+      <strong>{value}</strong>
     </div>
   );
 }
