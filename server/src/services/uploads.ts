@@ -191,6 +191,7 @@ export class UploadService {
       phash,
       createdAt: this.ctx.now(),
       deletedAt: null,
+      data: payload,
     };
     this.ctx.db.uploads.push(upload);
     this.ctx.changed();
@@ -212,6 +213,8 @@ export class UploadService {
   }
 
   read(upload: Upload): Buffer {
+    // Байты из Postgres (основной путь — переживают редеплои), иначе файл на диске.
+    if (upload.data instanceof Buffer && upload.data.length) return upload.data;
     const file = path.join(this.options.dir, upload.storedName);
     if (!fs.existsSync(file)) throw notFound('FILE_MISSING', 'Файл недоступен.');
     return fs.readFileSync(file);

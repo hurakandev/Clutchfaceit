@@ -254,6 +254,8 @@ export interface Upload {
   phash: string;
   createdAt: number;
   deletedAt: number | null;
+  /** Байты файла, хранимые в Postgres (переживают редеплои). */
+  data?: Buffer;
 }
 
 export type TournamentStatus = 'DRAFT' | 'REGISTRATION OPEN' | 'REGISTRATION CLOSED' | 'IN PROGRESS' | 'COMPLETED' | 'CANCELLED';

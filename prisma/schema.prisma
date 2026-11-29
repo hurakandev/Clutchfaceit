@@ -184,6 +184,7 @@ model Upload {
   phash      String
   createdAt  BigInt
   deletedAt  BigInt?
+  data       Bytes?
 
   @@index([sha256])
   @@index([phash])

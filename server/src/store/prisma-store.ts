@@ -299,6 +299,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       phash: u.phash,
       createdAt: big(u.createdAt),
       deletedAt: big(u.deletedAt),
+      data: u.data ?? null,
     }),
     fromRow: (r) => ({
       id: r.id,
@@ -313,6 +314,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       phash: r.phash,
       createdAt: num(r.createdAt),
       deletedAt: numOrNull(r.deletedAt),
+      data: r.data ?? undefined,
     }),
   },
   {
