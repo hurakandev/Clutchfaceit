@@ -31,6 +31,7 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
     capacity: 8,
     prizeAmount: 5000,
     prizeType: 'STARS',
+    prizeText: '',
     startsAt: '',
   });
 
@@ -173,6 +174,13 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                 Найти
               </button>
             </div>
+            {users.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">👤</div>
+                <div className="empty-title">Игроки не найдены</div>
+                <div className="muted small">Измените запрос — появятся после первого входа в приложение</div>
+              </div>
+            )}
             {users.map((user) => (
               <div key={user.id} className="admin-card">
                 <div className="row-between">
@@ -293,6 +301,16 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                     <option value="NONE">NONE</option>
                   </select>
                 </label>
+                {createForm.prizeType === 'REWARD_ITEM' && (
+                  <label className="field">
+                    <span>Предмет (ID или название)</span>
+                    <input
+                      value={createForm.prizeText}
+                      onChange={(e) => setCreateForm({ ...createForm, prizeText: e.target.value })}
+                      placeholder="например badge_weekly"
+                    />
+                  </label>
+                )}
                 <label className="field">
                   <span>Старт</span>
                   <input
@@ -316,11 +334,11 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                       capacity: createForm.capacity,
                       prizeAmount: createForm.prizeAmount,
                       prizeType: createForm.prizeType,
-                      prizeText: '',
+                      prizeText: createForm.prizeText,
                       startsAt,
                       publish: true,
                     });
-                    setCreateForm({ ...createForm, title: '' });
+                    setCreateForm({ ...createForm, title: '', prizeText: '' });
                     await load();
                   }, 'Турнир создан')
                 }
@@ -329,6 +347,13 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
               </button>
             </div>
 
+            {tournaments.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">♛</div>
+                <div className="empty-title">Турниров нет</div>
+                <div className="muted small">Создайте первый турнир через форму выше</div>
+              </div>
+            )}
             {tournaments.map((tournament) => (
               <div key={tournament.id} className="admin-card">
                 <div className="row-between">

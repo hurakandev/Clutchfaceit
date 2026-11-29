@@ -78,7 +78,18 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
 
         {tab === 'list' && (
           <div className="list">
-            {data?.friends.length === 0 && <p className="muted small">Список пуст. Найдите игроков во вкладке «Поиск».</p>}
+            {data?.friends.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">👥</div>
+                <div className="empty-title">Друзей пока нет</div>
+                <div className="muted small">Найдите игроков во вкладке «Поиск»</div>
+                <div style={{ marginTop: 10 }}>
+                  <button className="btn btn-small" onClick={() => setTab('search')}>
+                    Найти игроков
+                  </button>
+                </div>
+              </div>
+            )}
             {data?.friends.map((friend: FriendView) => (
               <div key={friend.id} className="list-row">
                 <div>
@@ -164,16 +175,19 @@ export function FriendsScreen({ onClose, onOpenDialog }: { onClose: () => void; 
                 {player.relationship === 'FRIEND' && <span className="chip">друзья</span>}
                 {player.relationship === 'OUTGOING' && <span className="chip">заявка отправлена</span>}
                 {player.relationship === 'INCOMING' && (
-                  <button className="btn btn-small btn-primary" onClick={() => void run(async () => {
-                    const request = await api.sendFriendRequest(player.id);
-                    void request;
-                  })}>
+                  <button className="btn btn-small btn-primary" onClick={() => void run(() => api.sendFriendRequest(player.id))}>
                     Принять заявку
                   </button>
                 )}
               </div>
             ))}
-            {query && results.length === 0 && <p className="muted small">Ничего не найдено.</p>}
+            {query && results.length === 0 && (
+              <div className="empty-state">
+                <div className="empty-icon">🔍</div>
+                <div className="empty-title">Ничего не найдено</div>
+                <div className="muted small">Проверьте никнейм или CLUTCH.GG ID</div>
+              </div>
+            )}
             <p className="muted tiny">Лимит: 50 принятых друзей. Личные сообщения — только между друзьями, только текст.</p>
           </div>
         )}
@@ -261,7 +275,11 @@ export function MessagesScreen({
         {!active && (
           <div className="list">
             {conversations.length === 0 && (
-              <p className="muted small">Диалогов нет. Личные сообщения доступны только между друзьями.</p>
+              <div className="empty-state">
+                <div className="empty-icon">💬</div>
+                <div className="empty-title">Диалогов нет</div>
+                <div className="muted small">Личные сообщения доступны только между друзьями</div>
+              </div>
             )}
             {conversations.map((conversation) => (
               <button key={conversation.friendId} className="list-row link-row" onClick={() => setActive(conversation.friendId)}>
