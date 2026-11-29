@@ -20,6 +20,22 @@ export interface KarmaSummary {
   low: boolean;
 }
 
+export interface UserSettings {
+  notifyMatches: boolean;
+  notifyMessages: boolean;
+  notifyNews: boolean;
+  language: 'ru' | 'en';
+  theme: 'dark' | 'light';
+}
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  notifyMatches: true,
+  notifyMessages: true,
+  notifyNews: true,
+  language: 'ru',
+  theme: 'dark',
+};
+
 export interface User {
   id: string;
   telegramId: string | null;
@@ -39,6 +55,8 @@ export interface User {
   acceptMisses: number[];
   /** Денормализованная карма: пересчитывается при каждой новой оценке. */
   karma: KarmaSummary;
+  /** Пользовательские настройки (уведомления, язык, тема). */
+  settings?: UserSettings;
 }
 
 export interface Session {

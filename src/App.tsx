@@ -63,6 +63,16 @@ export default function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [offset, setOffset] = useState(0);
 
+  // Применяем сохранённую тему до загрузки данных.
+  useEffect(() => {
+    try {
+      const theme = localStorage.getItem('clutch.theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const lastPhase = useRef<string | null>(null);
 
   const applySnapshot = useCallback((next: Snapshot) => {

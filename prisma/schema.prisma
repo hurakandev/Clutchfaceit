@@ -31,6 +31,7 @@ model User {
   cooldownUntil BigInt   @default(0)
   acceptMisses  Json
   karma         Json
+  settings      Json?
 
   @@index([role])
   @@index([lastSeenAt])

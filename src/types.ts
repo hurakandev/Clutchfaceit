@@ -159,6 +159,15 @@ export interface AppConfigView {
   botUsername: string | null;
   driver: string;
   deepLinkTemplate: string | null;
+  supportUrl: string | null;
+}
+
+export interface UserSettings {
+  notifyMatches: boolean;
+  notifyMessages: boolean;
+  notifyNews: boolean;
+  language: 'ru' | 'en';
+  theme: 'dark' | 'light';
 }
 
 export type Relationship = 'SELF' | 'FRIEND' | 'INCOMING' | 'OUTGOING' | 'NONE';

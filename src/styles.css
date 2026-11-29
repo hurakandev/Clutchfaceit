@@ -1130,6 +1130,46 @@ button:disabled {
   gap: 8px;
 }
 
+/* Переключатель (switch) */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--line);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.switch.on {
+  background: var(--win);
+}
+
+.switch.on .knob {
+  transform: translateX(18px);
+}
+
+/* Светлая тема */
+:root[data-theme='light'] {
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --line: #d7dbe2;
+  --text: #1f2430;
+  --muted: #6b7280;
+}
+
 .empty-state {
   text-align: center;
   padding: 28px 12px;

@@ -21,6 +21,7 @@ import type {
   TournamentEntryView,
   TournamentMatchView,
   TournamentView,
+  UserSettings,
 } from './types';
 import type { Side } from '../shared/rules';
 
@@ -87,6 +88,9 @@ export const api = {
     ),
   devLogin: (nickname: string) => request<{ token: string; me: MeView }>('POST', '/auth/dev', { nickname }, false),
   state: () => request<Snapshot>('GET', '/state'),
+  settings: () => request<{ settings: UserSettings }>('GET', '/settings'),
+  updateSettings: (patch: Partial<UserSettings>) =>
+    request<{ settings: UserSettings }>('PUT', '/settings', patch),
   history: () => request<{ matches: HistoryItem[] }>('GET', '/matches/history'),
   players: () => request<{ players: DirectoryPlayer[] }>('GET', '/players'),
   search: (mode: Mode, party: string[]) => request<Snapshot>('POST', '/matchmaking/search', { mode, party }),

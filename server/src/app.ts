@@ -16,7 +16,7 @@ import {
 } from './http';
 import { Store, newId, sleep } from './infra';
 import { buildCallbackData, parseUnsignedInitData, verifyInitData } from './telegram';
-import { emptyDb, type BotMessage, type Db, type Role, type UploadKind, type User } from './types';
+import { emptyDb, type BotMessage, type Db, type Role, type UploadKind, type User, type UserSettings } from './types';
 import { createPrismaStore, prismaAvailable } from './store/prisma-store';
 import type { Persistence } from './store/persistence';
 
@@ -181,6 +181,7 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     driver,
     botTransport,
     deepLinkTemplate: botUsername ? `https://t.me/${botUsername}?start=login_%s` : null,
+    supportUrl: process.env.SUPPORT_URL ?? null,
     botTokenHash: botToken
       ? createHash('sha256').update(botToken).digest('hex').slice(0, 8)
       : null,
@@ -235,6 +236,22 @@ export function createApp(opts: AppOptions = {}): AppHandle {
 
   router.add('GET', '/api/v1/me', (ctx) => game.snapshot(requireUser(ctx).id).me);
   router.add('GET', '/api/v1/state', (ctx) => game.snapshot(requireUser(ctx).id));
+
+  // --- настройки пользователя
+
+  router.add('GET', '/api/v1/settings', (ctx) => ({ settings: game.userSettings(requireUser(ctx).id) }));
+
+  router.add('PUT', '/api/v1/settings', (ctx) => {
+    const user = requireUser(ctx);
+    const body = (ctx.body ?? {}) as Record<string, unknown>;
+    const patch: Partial<UserSettings> = {};
+    if (typeof body.notifyMatches === 'boolean') patch.notifyMatches = body.notifyMatches;
+    if (typeof body.notifyMessages === 'boolean') patch.notifyMessages = body.notifyMessages;
+    if (typeof body.notifyNews === 'boolean') patch.notifyNews = body.notifyNews;
+    if (body.language === 'ru' || body.language === 'en') patch.language = body.language;
+    if (body.theme === 'dark' || body.theme === 'light') patch.theme = body.theme;
+    return { settings: game.updateUserSettings(user.id, patch) };
+  });
   router.add('GET', '/api/v1/matches/history', (ctx) => ({ matches: game.history(requireUser(ctx).id) }));
   router.add('GET', '/api/v1/matches/current', (ctx) => {
     const user = requireUser(ctx);

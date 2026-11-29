@@ -43,6 +43,8 @@ import {
   type Sanction,
   type SanctionLevel,
   type User,
+  type UserSettings,
+  DEFAULT_SETTINGS,
 } from './types';
 import {
   captainOf,
@@ -422,10 +424,50 @@ export class Game {
       sentAt: null,
       pressed: false,
     };
+    // Уведомления, отключаемые в настройках: матчи и личные сообщения.
+    if (user && !this.notificationsAllowed(user, kind)) return msg;
     this.db.outbox.push(msg);
     if (this.db.outbox.length > 2000) this.db.outbox.splice(0, 1000);
     this.onSend?.(msg);
     return msg;
+  }
+
+  /** Типы сообщений, управляемые настройкой «матчи и приглашения». */
+  private static MATCH_KINDS = new Set([
+    'match_found',
+    'veto',
+    'veto_auto',
+    'room_host',
+    'room_wait',
+    'in_progress',
+    'result_awaiting',
+    'disputed',
+    'admin',
+    'cancelled',
+    'watchdog',
+    'score',
+  ]);
+
+  private notificationsAllowed(user: User, kind: string): boolean {
+    const settings = this.userSettings(user.id);
+    if (kind === 'dm') return settings.notifyMessages;
+    if (Game.MATCH_KINDS.has(kind)) return settings.notifyMatches;
+    return true;
+  }
+
+  /** Настройки пользователя (с значениями по умолчанию). */
+  userSettings(userId: string): UserSettings {
+    const user = this.userById(userId);
+    return { ...DEFAULT_SETTINGS, ...(user?.settings ?? {}) };
+  }
+
+  /** Обновляет настройки пользователя; возвращает итоговые значения. */
+  updateUserSettings(userId: string, patch: Partial<UserSettings>): UserSettings {
+    const user = this.userById(userId);
+    if (!user) throw notFound('USER_NOT_FOUND', 'Игрок не найден.');
+    user.settings = { ...this.userSettings(userId), ...patch };
+    this.changed();
+    return this.userSettings(userId);
   }
 
   /** Сообщения, которые должен доставить внешний транспорт (Python-бот). */
