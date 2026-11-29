@@ -161,7 +161,7 @@ test('5v5: очередь 10 игроков → принятие → veto → к
     const me = await h.req('GET', '/me', { token: player.token });
     const side = finished.data.match.sides.ct.some((p: { userId: string }) => p.userId === player.id) ? 'ct' : 't';
     const expected = side === 'ct' ? 825 : 775;
-    assert.equal(me.data.elo5, expected, `${player.id} (${side})`);
+    assert.equal(me.data.elo, expected, `${player.id} (${side})`);
     assert.equal(me.data.stats['5v5'].played, 1);
   }
 
@@ -254,7 +254,7 @@ test('1v1 с демо-ботом: бот принимает, банит, соз�
   const done = await h.req('GET', '/state', { token: me.token });
   assert.equal(done.data.match.phase, 'COMPLETED');
   const elo = await h.req('GET', '/me', { token: me.token });
-  assert.equal(elo.data.elo1, 1015);
+  assert.equal(elo.data.elo, 1015);
 
   await h.stop();
 });
@@ -262,7 +262,7 @@ test('1v1 с демо-ботом: бот принимает, банит, соз�
 test('ELO floor: поражение на 110 ELO не опускает рейтинг ниже 100', async () => {
   const h = await harness();
   const me = await h.login('floorguy');
-  await h.req('POST', '/dev/elo', { token: me.token, body: { mode: '1v1', value: 110 } });
+  await h.req('POST', '/dev/elo', { token: me.token, body: { value: 110 } });
   const demo = await h.req('POST', '/dev/demo/search', { token: me.token, body: { mode: '1v1', bots: 1 } });
   const matchId: string = demo.data.match.id;
   h.advance(1000);
@@ -285,9 +285,9 @@ test('ELO floor: поражение на 110 ELO не опускает рейт�
   assert.equal(done.data.match.phase, 'COMPLETED');
   assert.equal(done.data.match.outcome.floorProtection, true);
   const elo = await h.req('GET', '/me', { token: me.token });
-  assert.equal(elo.data.elo1, 100);
+  assert.equal(elo.data.elo, 100);
   // BEST ELO не уменьшается даже при ADMIN ADJUSTMENT и поражениях.
-  assert.equal(elo.data.bestElo1, 800);
+  assert.equal(elo.data.bestElo, 800);
 
   await h.stop();
 });

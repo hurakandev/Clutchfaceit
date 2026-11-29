@@ -65,10 +65,8 @@ function row(overrides: Record<string, unknown>) {
     telegramId: null,
     username: null,
     cfProfileId: null,
-    elo5: 800,
-    elo1: 800,
-    bestElo5: 800,
-    bestElo1: 800,
+    elo: 800,
+    bestElo: 800,
     role: 'PLAYER',
     createdAt: 1n,
     lastSeenAt: 1n,
@@ -81,9 +79,9 @@ function row(overrides: Record<string, unknown>) {
   };
 }
 
-test('PrismaStore: загрузка из MySQL-строк и построчная синхронизация изменений', async () => {
+test('PrismaStore: загрузка из строки и построчная синхронизация изменений', async () => {
   const client = fakeClient();
-  client.__tables.set('user', new Map([['u1', row({ id: 'u1', nickname: 'existing', elo5: 900 })]]));
+  client.__tables.set('user', new Map([['u1', row({ id: 'u1', nickname: 'existing', elo: 900 })]]));
   client.__tables.set('session', new Map([['s1', { id: 's1', tokenHash: 'hash', userId: 'u1', createdAt: 5n, expiresAt: 9n }]]));
 
   const store = new PrismaStore({
@@ -136,7 +134,7 @@ test('PrismaStore: загрузка из MySQL-строк и построчна�
   await store.sync();
   assert.equal(client.__writes.upsert, 2, 'обновлён игрок и вставлен матч');
   assert.equal(client.__writes.deleteMany, 1, 'сессия удалена');
-  assert.equal(client.__tables.get('user')!.get('u1').elo5, 950);
+  assert.equal(client.__tables.get('user')!.get('u1').elo, 950);
   assert.equal(client.__tables.get('match')!.get('m1').phase, 'ACCEPTING');
   assert.equal(client.__tables.get('session')!.has('s1'), false);
   assert.equal(client.__tables.get('match')!.get('m1').phaseEndsAt, 20n, 'число записано как BigInt');
