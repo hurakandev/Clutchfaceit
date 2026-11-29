@@ -217,13 +217,34 @@ export class Game {
     return `${base}${i}`;
   }
 
+  /** Telegram ID из ADMIN_IDS (env, через запятую) — автоматически становятся администраторами. */
+  private adminIds(): string[] {
+    return (process.env.ADMIN_IDS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  /** Telegram ID из OWNER_IDS (env, через запятую) — роль OWNER (приоритетнее ADMIN_IDS). */
+  private ownerIds(): string[] {
+    return (process.env.OWNER_IDS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
   upsertTelegramUser(profile: TelegramProfile): User {
     const tg = String(profile.id);
     const existing = this.userByTelegram(tg);
     const now = this.now();
+    const isOwner = this.ownerIds().includes(tg);
+    const isAdmin = this.adminIds().includes(tg);
     if (existing) {
       existing.lastSeenAt = now;
       if (profile.username) existing.username = profile.username;
+      // OWNER_IDS всегда повышает до OWNER; ADMIN_IDS повышает до ADMIN (не трогая OWNER).
+      if (isOwner && existing.role !== 'OWNER') existing.role = 'OWNER';
+      else if (isAdmin && existing.role !== 'OWNER' && existing.role !== 'ADMIN') existing.role = 'ADMIN';
       this.changed();
       return existing;
     }
@@ -231,6 +252,7 @@ export class Game {
       nickname: profile.username ?? profile.first_name ?? `tg${tg.slice(-4)}`,
       telegramId: tg,
       username: profile.username ?? null,
+      role: isOwner ? 'OWNER' : isAdmin ? 'ADMIN' : undefined,
     });
   }
 
