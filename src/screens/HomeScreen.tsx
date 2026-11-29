@@ -1,9 +1,16 @@
-import { useState } from 'react';
-import { TOURNAMENTS, countdownLabel, featuredTournaments, formatDate, formatPrize, type Mode } from '../data';
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { countdownLabel, formatDate, type Mode } from '../data';
 import { useNow } from '../hooks';
-import type { MeView, QueueView } from '../types';
+import type { MeView, QueueView, TournamentView } from '../types';
 import { Card, EmptyState } from '../components/ui';
 import LevelRing from '../components/LevelRing';
+
+function prizeLabel(t: TournamentView): string {
+  if (t.prizeType === 'NONE' || !t.prizeAmount) return 'Без приза';
+  const unit = t.prizeType === 'STARS' ? '★' : t.prizeType === 'CASH' ? '₽' : '';
+  return `${t.prizeAmount.toLocaleString('ru-RU')} ${unit}`.trim();
+}
 
 export interface PartyMember {
   id: string;
@@ -54,11 +61,29 @@ export default function HomeScreen({
   hasActiveMatch,
 }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [tournaments, setTournaments] = useState<TournamentView[]>([]);
   const now = useNow();
   const inQueue = !!queue;
   const cooldownLeft = me.cooldownUntil > now + offset ? Math.ceil((me.cooldownUntil - (now + offset)) / 60_000) : 0;
   const totalWins = me.stats['5v5'].wins + me.stats['1v1'].wins;
   const totalLosses = me.stats['5v5'].losses + me.stats['1v1'].losses;
+
+  // Реальные турниры из API (никаких заглушек).
+  useEffect(() => {
+    void (async () => {
+      try {
+        const response = await api.tournaments();
+        setTournaments(response.tournaments);
+      } catch {
+        /* нет связи — секция скрыта */
+      }
+    })();
+  }, []);
+
+  const featured = tournaments
+    .filter((t) => t.status === 'REGISTRATION OPEN')
+    .sort((a, b) => b.prizeAmount - a.prizeAmount || a.startsAt - b.startsAt)
+    .slice(0, 2);
 
   return (
     <div className="screen">
@@ -169,31 +194,33 @@ export default function HomeScreen({
         {cooldownLeft > 0 ? `COOLDOWN ${cooldownLeft} МИН` : inQueue ? 'ПОИСК ИДЁТ...' : 'НАЧАТЬ ПОИСК'}
       </button>
 
-      <Card
-        head="Топ-2 турнира"
-        action={
-          <button className="link" onClick={onOpenTournaments}>
-            Все →
-          </button>
-        }
-      >
-        <div className="tour-list">
-          {featuredTournaments(TOURNAMENTS).map((t) => (
-            <div key={t.id} className="card tour-card">
-              <div className="tour-title">{t.title}</div>
-              <div className="tour-meta">
-                <span className="accent">{formatPrize(t)}</span>
-                <span className="muted small">
-                  {formatDate(t.startsAt)} · <span className="accent">{countdownLabel(Date.parse(t.startsAt), now)}</span>
-                </span>
+      {featured.length > 0 && (
+        <Card
+          head="Топ-2 турнира"
+          action={
+            <button className="link" onClick={onOpenTournaments}>
+              Все →
+            </button>
+          }
+        >
+          <div className="tour-list">
+            {featured.map((t) => (
+              <div key={t.id} className="card tour-card">
+                <div className="tour-title">{t.title}</div>
+                <div className="tour-meta">
+                  <span className="accent">{prizeLabel(t)}</span>
+                  <span className="muted small">
+                    {formatDate(t.startsAt)} · <span className="accent">{countdownLabel(t.startsAt, now)}</span>
+                  </span>
+                </div>
+                <button className="btn btn-small" onClick={onOpenTournaments}>
+                  СМОТРЕТЬ
+                </button>
               </div>
-              <button className="btn btn-small" onClick={onOpenTournaments}>
-                СМОТРЕТЬ
-              </button>
-            </div>
-          ))}
-        </div>
-      </Card>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {devMode && (
         <Card head="Демо-режим">
