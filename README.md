@@ -1,191 +1,56 @@
-# CLUTCH.GG — бэкенд и Mini App
+# CLUTCH.GG — Telegram bot для BotHost
 
-Соревновательная платформа Counter Flame. Приложение работает через Telegram-бота:
-вход и игровые сценарии привязаны к Telegram-аккаунту, матчмейкинг собирает лобби
-только из тех игроков, кто в данный момент нажал «Поиск».
+ZIP самодостаточный: точка входа лежит в корне, отдельный backend и база не требуются.
+Платформа по умолчанию запускает `python server.py` — этот файл в архиве, `main.py` тоже есть.
 
-## Состав
+В комплекте уже лежит `.env` с токеном бота @clutchggcfbot — если BotHost подхватывает
+.env автоматически, бот заработает сразу после установки зависимостей.
 
-- `shared/rules.ts` — общие правила: уровни, ELO, карты, форматы, проверка счёта и пати.
-- `server/` — Modular Monolith на Node.js + TypeScript.
-  - `game.ts` — очередь, автомат матча, ELO, cooldown-ы, санкции, аудит.
-  - `matchmaking.ts` — подбор состава с учётом пати, ELO и LOW KARMA.
-  - `services/` — друзья и ЛС (`social.ts`), карма (`karma.ts`), загрузки (`uploads.ts`),
-    турниры (`tournaments.ts`), санкции (`sanctions.ts`).
-  - `store/` — хранилище: JSON и MySQL 8.4 + Prisma 7 (`prisma-store.ts`).
-  - `notify.ts` — сообщения и кнопки Telegram-бота.
-  - `app.ts` — REST `/api/v1/`, SSE, внутренний API бота.
-- `bot/` — Python-бот из архива (FastAPI + long polling), интегрирован с платформой.
-- `prisma/schema.prisma` + `prisma/migrations` — схема и миграция MySQL 8.4.
-- `compose.infra.yml` — MySQL 8.4 (app + audit), Redis 7, MinIO, ClamAV.
-- `docs/` — ТЗ v2.0, OpenAPI, архитектурные решения из архива.
-- `src/` — Mini App (React + TypeScript, Vite). Состояние игрока — только с сервера.
+## Установка
 
-### Что взято из архива `clutchggbot-main`
+1. BotHost → **Application** → Python 3.11+.
+2. Загрузите ZIP и распакуйте в корень приложения (`server.py` и `main.py` должны оказаться в корне).
+3. Команда установки зависимостей:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Команда запуска (значение по умолчанию у BotHost — уже подходит):
+   ```bash
+   python server.py
+   ```
+   Допустимо и `python main.py` — поведение одинаковое. Если в панели осталось
+   `python server.py`, ничего менять не нужно.
+5. Переменные окружения (Application → Environment):
 
-| Из архива | Куда | Используется в запуске |
+| Переменная | Обязательно | Назначение |
 | --- | --- | --- |
-| `main.py`, `requirements.txt`, `Dockerfile`, `Procfile`, `test_bot.py` | `bot/` | да (Python-бот) |
-| `compose.yaml` | `compose.infra.yml` | да, `npm run infra:up` |
-| `scripts/setup.ps1`, `scripts/dev.mjs` | `scripts/` | да |
-| `docs/*` | `docs/` | справочно |
-| `apps/api` (NestJS) и `apps/web` (каркас) | не подключены | нет: рабочий API — `server/` |
+| `TELEGRAM_BOT_TOKEN` | да | токен от @BotFather |
+| `BACKEND_INTERNAL_URL` | для режима платформы | публичный HTTPS-адрес API |
+| `BOT_SERVICE_KEY` | для режима платформы | ключ внутреннего API (как на стороне API) |
+| `BOT_WEBAPP_URL` | для Mini App | HTTPS-ссылка на приложение |
+| `BOT_NAME`, `SUPPORT_URL`, `LOG_LEVEL` | нет | тексты и логирование |
 
-NestJS-каркас из архива — это заготовка Этапа 1 (его собственный `FOUNDATION_STATUS.md`
-помечает его как не собранный и не готовый к эксплуатации), поэтому запуск собран на
-рабочем `server/` из того же архива, а каркас оставлен в архиве как референс.
+Порт задаёт платформа (`SERVER_PORT` / `PORT`), вручную выставлять не нужно.
 
-## Запуск
+## Проверка
 
-Сборка собрана из архива `clutchggbot-main`: платформа (`server/` + `src/`) плюс Python-бот
-(`bot/`), полная инфраструктура (`compose.infra.yml`), доки (`docs/`) и скрипты установки.
+- в логах: `Authenticated Telegram bot: @clutchggcfbot`;
+- затем `Telegram polling started`;
+- HTTP-проверки: `/` и `/healthz`.
 
-```powershell
-npm run setup        # проверка Node, .env, npm install, prisma generate, pip install бота
-npm run dev:all      # API :8787 + Web :5173 (+ бот, если задан TELEGRAM_BOT_TOKEN)
-```
+## Режимы
 
-По отдельности:
+* **Standalone** (сейчас, пока API не развёрнут — `BACKEND_INTERNAL_URL` не задан):
+  бот отвечает сам — `/app`, `/start`, `/help`, `/contact`. Команда `/app` присылает
+  кнопку запуска Mini App (нужен заданный `BOT_WEBAPP_URL`, обязательно HTTPS).
+* **Режим платформы** (когда появится API — задайте `BACKEND_INTERNAL_URL`): апдейты
+  Telegram уходят в API (`POST /api/v1/bot/update`), исходящие сообщения забираются из
+  `GET /api/v1/bot/outbox`. Так работают приглашения матчей, veto, коды комнат, результаты,
+  друзья и личные сообщения.
 
-| Команда | Что делает |
-| --- | --- |
-| `npm run dev:api` | только API (`server/src/index.ts`) |
-| `npm run dev` / `dev:web` | только Mini App (Vite, проксирует `/api` на :8787) |
-| `npm run bot` | только Telegram-бот (`bot/main.py`) |
-| `npm run bot:bundle` | ZIP для BotHost (`build/bothost/clutchgg-bot.zip`) |
-| `npm run bot:check` | проверка токена и webhook |
-| `npm run bot:install` | зависимости Python-бота |
-| `/app` (в Telegram) | кнопка запуска Mini App |
-| `npm run bot:test` | юнит-тесты бота |
-| `npm test` | тесты платформы (Node) |
-| `npm run smoke` | живой прогон всех разделов против запущенного API |
-| `npm run infra:up` | MySQL 8.4 (app + audit), Redis 7, MinIO, ClamAV |
-| `npm run db:migrate` | миграция Prisma в MySQL |
+## Важно
 
-Три режима Telegram-бота (подробнее — `bot/README.md`):
-
-1. **Встроенный в API** (по умолчанию): `BOT_TRANSPORT=node`, long polling внутри Node.
-2. **Внешний Python-бот**: `BOT_TRANSPORT=python`, `BOT_SERVICE_KEY=...`; бот шлёт апдейты
-   в `/api/v1/bot/update`, а сообщения забирает из `/api/v1/bot/outbox`.
-   `npm run dev:all` включает этот режим автоматически, если задан `TELEGRAM_BOT_TOKEN`.
-3. **Standalone**: без `BACKEND_INTERNAL_URL` бот отвечает сам (`/start`, `/help`, `/contact`).
-
-Развёртывание бота на BotHost: `npm run bot:bundle` и инструкция `docs/DEPLOY_BOTHOST.md`.
-Запуск Mini App из бота (HTTPS, кнопка меню, `/app`): `docs/MINIAPP_TELEGRAM.md`.
-
-В браузере http://localhost:5173 — локальный вход (dev). «Демо-режим» добавляет ботов в очередь,
-«Консоль бота» показывает сообщения бота и позволяет нажимать их кнопки.
-Ссылка «стать админом» в подвале включает админ-панель (или задайте заголовок `x-admin-key`).
-
-## Хранилище: JSON или MySQL 8.4 + Prisma
-
-Драйвер выбирается переменной `DB_DRIVER`:
-
-```
-# локально (по умолчанию)
-DB_DRIVER=json
-
-# MySQL 8.4 LTS
-npm run db:up        # docker compose up -d (mysql:8.4 + redis:7)
-npm run db:migrate   # prisma migrate deploy
-DB_DRIVER=mysql DATABASE_URL="mysql://clutch:clutch@127.0.0.1:3306/clutch" npm run dev:api
-```
-
-`PrismaStore` держит домен в памяти и синхронизирует изменения построчно
-(upsert/delete в транзакциях, дебаунс 300 мс, `BigInt` для меток времени, `Json`-колонки
-для агрегатов матча и настроек кармы). Логика отображения покрыта тестами на двойнике
-Prisma-клиента: `server/test/prisma-store.test.ts`.
-
-## Авторизация
-
-1. **Mini App**: `POST /api/v1/auth/telegram` с `initData` — проверка HMAC-SHA256 (`WebAppData`).
-2. **Бот-диплинк**: `POST /auth/link/request` → `t.me/<bot>?start=login_<id>`; бот присылает
-   2-значный код с сайта и кнопку «Войти», подтверждение выпускает сессию в тот же браузер.
-
-## Сквозной сценарий матча
-
-1. «Поиск» → `POST /matchmaking/search`. Очередь общая: 5v5 — 10 игроков, 1v1 — 2.
-2. Подбор: диапазон ELO растёт с ожиданием (100 → 500), пати 1/2/3/5 суммируются в 10,
-   PRO и не-PRO не смешиваются, LOW KARMA игроки попадают в отдельную очередь,
-   стороны балансируются по сумме ELO.
-3. `ACCEPTING` — 30 секунд; пропуск: одиночка вылетает и получает cooldown со второго раза,
-   пати целиком возвращается в очередь с приоритетом.
-4. `VETO` — капитаны по 15 секунд банят карты; тайм-аут = случайный бан.
-5. `ROOM_SETUP` — HOST публикует код `CLUTCH-XXXX` за 5 минут, иначе роль переходит
-   второму капитану, ещё через 5 минут — администратору.
-6. `IN_PROGRESS` — карта, код, чат. Капитан вводит результат со скриншотом Scoreboard
-   (обязательно), соперник подтверждает; расхождение → `DISPUTED`, тайм-ауты → `AWAITING_ADMIN`.
-7. ELO: ±25 в 5v5 и ±15 в 1v1, пол 100, `FLOOR PROTECTION`, `BEST ELO` не уменьшается.
-8. После матча — анонимная карма 1–5 в течение 24 часов.
-
-Все шаги дублируются сообщениями бота с кнопками: принятие, бан карты, сетка счёта,
-подтверждение/оспаривание результата.
-
-## Друзья и личные сообщения
-
-- Заявки в друзья и лимит 50 принятых; приглашение в пати берётся из списка друзей.
-- Переписка — только между друзьями и только текст: ссылки и вложения отклоняются сервером.
-- Срок хранения 12 месяцев, фоновая чистка; уведомления об заявке и новом сообщении приходят в бота.
-
-## Карма
-
-- Учитываются последние 50 оценок за 90 дней, округление до 0.1.
-- Повторная оценка того же игрока учитывается не чаще раза в 7 дней.
-- Категории `EXCELLENT / GOOD / NEUTRAL / LOW`; при ≥5 уникальных оценивших и значении ≤ 3.0
-  включается отдельная LOW KARMA очередь.
-
-## Скриншоты
-
-- `POST /uploads` (multipart): проверка магических байтов и размера (10 MB для результата,
-  5 MB для спора), запрет SVG, перекодирование через sharp с удалением EXIF/GPS,
-  ограничение 4096×4096 и анимаций (150 кадров / 10 секунд).
-- Считаются `sha256` и перцептивный хеш; повторное использование скриншота отклоняется.
-- Выдача файла — по подписанной ссылке с TTL 15 минут либо по правам (владелец,
-  участник матча, STAFF).
-
-## Админ-панель
-
-- Доступ: роль `MODERATOR / ADMIN / OWNER` либо заголовок `x-admin-key`.
-- Модули: Сводка, Матчи (решение спора, отмена), Игроки (ELO, санкции, роли, статус),
-  Турниры, Файлы, Аудит (неизменяемый журнал `audit_log`).
-- Турниры создаёт только персонал. Round Robin на 4 и 8 участников, матчи внутри раунда
-  идут параллельно, tie-break: очки → личные встречи → разница раундов → выигранные раунды.
-  Призовой фонд 50/30/20 (остаток от округления — первому месту).
-
-## API (сокращённо)
-
-| Метод | Путь | Назначение |
-| --- | --- | --- |
-| POST | `/api/v1/auth/telegram`, `/auth/link/*` | вход через Telegram |
-| GET | `/api/v1/state`, `/events` | состояние игрока и SSE-поток |
-| POST | `/api/v1/matchmaking/search` | встать в очередь (mode, party) |
-| POST | `/api/v1/matches/:id/{accept,decline,ban,room,result,confirm,dispute,leave,chat}` | матч |
-| POST | `/api/v1/bot/update`, GET `/api/v1/bot/outbox` | внутренний API Python-бота (service key) |
-| GET/POST | `/api/v1/friends*`, `/api/v1/dm*` | друзья и личные сообщения |
-| POST | `/api/v1/karma`, GET `/api/v1/karma/:id` | карма |
-| POST | `/api/v1/uploads`, GET `/api/v1/uploads/:id` | скриншоты |
-| GET/POST | `/api/v1/tournaments*` | турниры и регистрация |
-| GET/POST | `/api/v1/admin/*` | панель персонала |
-| GET | `/api/v1/dev/outbox` | сообщения бота (dev) |
-
-Единый формат ошибок: `{ status, code, message, requestId }`.
-
-## Переменные окружения
-
-| Переменная | По умолчанию | Описание |
-| --- | --- | --- |
-| `DB_DRIVER` | `json` | `mysql` включает Prisma + MySQL 8.4 |
-| `DATABASE_URL` | — | строка подключения MySQL |
-| `PORT` | `8787` | порт API |
-| `TELEGRAM_BOT_TOKEN` | — | включает long polling и подпись initData |
-| `BOT_USERNAME` | — | имя бота для диплинков |
-| `ADMIN_KEY` | `dev-admin` | заголовок `x-admin-key` |
-| `UPLOAD_SECRET` | производный | подпись ссылок на файлы |
-| `DEV_MODE` | `1` | `0` отключает dev-вход и демо-кнопки |
-
-## Что вне этого этапа
-
-Premium и награды/инвентарь (по ТЗ — последними), блокировки игроков, апелляции отдельным
-workflow, сетки 16/32 (Groups + Playoffs), S3 и ClamAV вместо локального каталога,
-Redis/BullMQ вместо интервального планировщика. Новые модули добавляются без изменения
-REST/SSE-контракта: `PrismaStore` уже покрывает все текущие сущности.
+- Один токен — один процесс: не запускайте вторую копию и не держите webhook.
+  При старте бот сам снимает webhook и переключается на long polling.
+- На стороне API (когда появится) должен быть выставлен `BOT_TRANSPORT=python` — иначе
+  встроенный polling API и бот будут конфликтовать за `getUpdates`.
