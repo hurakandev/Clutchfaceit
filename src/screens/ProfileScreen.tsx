@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getLevel } from '../data';
 import type { HistoryItem, MeView } from '../types';
 
@@ -20,6 +21,7 @@ export default function ProfileScreen({
   onOpenFriends: () => void;
   onOpenMessages: () => void;
 }) {
+  const [comingSoon, setComingSoon] = useState<string | null>(null);
   const modes = ['5v5', '1v1'] as const;
 
   function stats(mode: (typeof modes)[number]) {
@@ -82,7 +84,12 @@ export default function ProfileScreen({
           <span className="muted">›</span>
         </div>
         {['Инвентарь', 'Настройки', 'Поддержка'].map((item) => (
-          <div key={item} className="list-row link-row">
+          <div
+            key={item}
+            className="list-row link-row"
+            role="button"
+            onClick={() => setComingSoon(`${item} — раздел в разработке`)}
+          >
             <span>{item}</span>
             <span className="muted">›</span>
           </div>
@@ -114,12 +121,23 @@ export default function ProfileScreen({
 
       <section className="card">
         {['Инвентарь', 'Настройки', 'Поддержка'].map((item) => (
-          <div key={item} className="list-row link-row">
+          <div
+            key={item}
+            className="list-row link-row"
+            role="button"
+            onClick={() => setComingSoon(`${item} — раздел в разработке`)}
+          >
             <span>{item}</span>
             <span className="muted">›</span>
           </div>
         ))}
       </section>
+
+      {comingSoon && (
+        <p className="muted tiny" style={{ padding: '4px 12px 10px' }}>
+          {comingSoon}
+        </p>
+      )}
     </div>
   );
 }
