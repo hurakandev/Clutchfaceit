@@ -305,7 +305,7 @@ export default function App() {
         </div>
       )}
 
-      <main className="content" onClick={() => bellOpen && setBellOpen(false)}>
+      <main className="content" key={tab} onClick={() => bellOpen && setBellOpen(false)}>
         {tab === 'home' && (
           <HomeScreen
             me={me}

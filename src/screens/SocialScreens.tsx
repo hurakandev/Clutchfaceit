@@ -298,10 +298,17 @@ export function MessagesScreen({
           <>
             <div className="chat-list tall">
               {messages.length === 0 && <p className="muted small">Начните переписку.</p>}
-              {messages.map((message) => (
-                <div key={message.id} className={message.mine ? 'dm-msg mine' : 'dm-msg'}>
-                  {message.text}
-                  <span className="muted tiny">{new Date(message.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
+              {groupedByDay(messages).map(([day, items]) => (
+                <div key={day}>
+                  <div className="chat-day muted tiny">{day}</div>
+                  {items.map((message) => (
+                    <div key={message.id} className={message.mine ? 'dm-msg mine' : 'dm-msg'}>
+                      {message.text}
+                      <span className="muted tiny">
+                        {new Date(message.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               ))}
             </div>
@@ -322,4 +329,22 @@ export function MessagesScreen({
       </div>
     </div>
   );
+}
+
+/** Группировка сообщений по дням: «Сегодня», «Вчера», иначе дата. */
+function groupedByDay(messages: DirectMessageView[]): [string, DirectMessageView[]][] {
+  const groups = new Map<string, DirectMessageView[]>();
+  const today = new Date();
+  const yesterday = new Date(today.getTime() - 86_400_000);
+  for (const message of messages) {
+    const date = new Date(message.createdAt);
+    let label: string;
+    if (date.toDateString() === today.toDateString()) label = 'Сегодня';
+    else if (date.toDateString() === yesterday.toDateString()) label = 'Вчера';
+    else label = date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long', year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined });
+    const list = groups.get(label) ?? [];
+    list.push(message);
+    groups.set(label, list);
+  }
+  return [...groups.entries()];
 }

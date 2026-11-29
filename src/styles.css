@@ -1218,6 +1218,30 @@ button:disabled {
   background: rgba(255, 255, 255, 0.02);
 }
 
+/* Плавное появление контента при смене вкладки */
+@keyframes fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content {
+  animation: fade-slide 0.18s ease-out;
+}
+
+/* Разделители дней в личных сообщениях */
+.chat-day {
+  text-align: center;
+  padding: 10px 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
 .item-kind {
   font-size: 11px;
   text-transform: uppercase;
