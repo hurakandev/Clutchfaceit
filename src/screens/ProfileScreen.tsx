@@ -119,20 +119,6 @@ export default function ProfileScreen({
         );
       })}
 
-      <section className="card">
-        {['Инвентарь', 'Настройки', 'Поддержка'].map((item) => (
-          <div
-            key={item}
-            className="list-row link-row"
-            role="button"
-            onClick={() => setComingSoon(`${item} — раздел в разработке`)}
-          >
-            <span>{item}</span>
-            <span className="muted">›</span>
-          </div>
-        ))}
-      </section>
-
       {comingSoon && (
         <p className="muted tiny" style={{ padding: '4px 12px 10px' }}>
           {comingSoon}
