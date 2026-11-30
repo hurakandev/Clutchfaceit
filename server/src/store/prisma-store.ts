@@ -511,6 +511,9 @@ export class PrismaStore implements Persistence<Db> {
     const adapter = new AdapterCtor({
       connectionString: url.toString(),
       ssl: ssl ? { rejectUnauthorized: false } : undefined,
+      // Чтобы старт не висел вечно при недоступной БД (Render убивает контейнер по SIGTERM),
+      // даём 15 секунд на подключение и падаем с явной ошибкой в логах.
+      connectionTimeoutMillis: 15_000,
     });
     return new PrismaClientCtor({ adapter });
   }

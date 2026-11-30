@@ -13,6 +13,7 @@
     "test": "node --import tsx --test server/test/*.test.ts",
     "smoke": "node scripts/smoke.mjs",
     "start": "tsx server/src/index.ts",
+    "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
