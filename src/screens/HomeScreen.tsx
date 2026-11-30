@@ -215,15 +215,17 @@ export default function HomeScreen({
             {featured.map((t) => (
               <div key={t.id} className="card tour-card">
                 <div className="tour-title">{t.title}</div>
-                <div className="tour-meta">
-                  <span className="accent">{prizeLabel(t)}</span>
-                  <span className="muted small">
-                    {formatDate(t.startsAt)} · <span className="accent">{countdownLabel(t.startsAt, now)}</span>
-                  </span>
+                <div className="tour-foot">
+                  <div className="tour-meta">
+                    <span className="accent">{prizeLabel(t)}</span>
+                    <span className="muted small">
+                      {formatDate(t.startsAt)} · <span className="accent">{countdownLabel(t.startsAt, now)}</span>
+                    </span>
+                  </div>
+                  <button className="btn btn-small" onClick={onOpenTournaments}>
+                    СМОТРЕТЬ
+                  </button>
                 </div>
-                <button className="btn btn-small" onClick={onOpenTournaments}>
-                  СМОТРЕТЬ
-                </button>
               </div>
             ))}
           </div>

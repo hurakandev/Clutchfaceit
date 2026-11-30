@@ -414,6 +414,31 @@ function RoomPanel({
   );
 }
 
+/** Код комнаты: другим видны только цифры (без префикса CLUTCH-), с кнопкой копирования. */
+function RoomCode({ code }: { code: string | null }) {
+  const [copied, setCopied] = useState(false);
+  if (!code) return <strong className="muted">—</strong>;
+  const fullCode = code;
+  const digits = code.replace(/^CLUTCH-/i, '');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(fullCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard недоступен — кнопка остаётся обычной */
+    }
+  }
+  return (
+    <div className="room-code-row">
+      <span className="accent code">{digits}</span>
+      <button className={`btn btn-small${copied ? ' btn-done' : ''}`} type="button" onClick={() => void copy()}>
+        {copied ? 'СКОПИРОВАНО ✓' : 'КОПИРОВАТЬ'}
+      </button>
+    </div>
+  );
+}
+
 function LivePanel({
   match,
   secLeft,
@@ -439,8 +464,12 @@ function LivePanel({
           <strong>{match.map}</strong>
         </div>
         <div>
+          <span className="muted tiny">Формат</span>
+          <strong>{match.format.name}</strong>
+        </div>
+        <div className="match-info-wide">
           <span className="muted tiny">Код комнаты</span>
-          <strong className="accent code">{match.roomCode}</strong>
+          <RoomCode code={match.roomCode} />
         </div>
       </div>
       <Rosters match={match} onOpenProfile={onOpenProfile} />

@@ -362,21 +362,36 @@ button:disabled {
 
 .party-slot .party-banner {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 32px; /* Сделал баннер чуть выше (было 28px) */
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background-size: cover;      /* ГЛАВНОЕ: картинка заполняет блок без искажений */
   background-position: center; /* Центрируем картинку */
   background-repeat: no-repeat; /* Без повторений */
   background-color: var(--panel-2);
-  border-bottom: 1px solid var(--line);
-  border-top-left-radius: var(--radius);
-  border-top-right-radius: var(--radius);
+  border-radius: inherit;
+}
+
+/* Затемнение поверх баннера, чтобы никнейм и ELO читались */
+.party-slot.filled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 11, 14, 0.12), rgba(10, 11, 14, 0.6));
+  pointer-events: none;
+  border-radius: inherit;
 }
 
 .party-slot .party-banner.placeholder {
   background-image: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(249, 115, 22, 0.25));
+}
+
+/* Текст и аватар поверх баннера */
+.party-slot > .small,
+.party-slot > .muted {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
 .party-slot .party-avatar {
@@ -455,6 +470,14 @@ button:disabled {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* Информация карточки турнира прижата к подвалу */
+.tour-card > .tour-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .chip {
@@ -760,6 +783,43 @@ button:disabled {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Просмотр ранее загруженных фото (выбор баннера) */
+.upload-picker {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.upload-thumb {
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  padding: 0;
+  background: var(--panel-2);
+  aspect-ratio: 4 / 3;
+}
+
+.upload-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.upload-thumb.selected {
+  border-color: var(--accent);
 }
 
 .stat-grid {
@@ -1110,6 +1170,14 @@ button:disabled {
 .code {
   font-size: 20px;
   letter-spacing: 2px;
+}
+
+/* Код комнаты: цифры + кнопка копирования */
+.room-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .waiting {
@@ -1694,6 +1762,42 @@ button:disabled {
   flex-direction: column;
   gap: 6px;
   background: var(--panel-2);
+}
+
+/* Сабмиты капитанов в админке: ник, сторона, счёт и превью скриншота */
+.submissions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.submission-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.submission-shot {
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 4px;
+  cursor: zoom-in;
+}
+
+.shot-link {
+  display: block;
+}
+
+/* Доказательства в окне решения спора */
+.dialog-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 select {

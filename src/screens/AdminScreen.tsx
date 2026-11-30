@@ -132,12 +132,7 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                 <div className="muted tiny">
                   {match.players.map((p) => `${p.nickname}(${p.side.toUpperCase()},${p.elo})`).join(', ')}
                 </div>
-                {match.submissions.length > 0 && (
-                  <div className="muted tiny">
-                    Результаты:{' '}
-                    {match.submissions.map((s) => `${s.nickname} CT ${s.ctScore}:${s.tScore} T`).join(' · ')}
-                  </div>
-                )}
+                {match.submissions.length > 0 && <SubmissionsEvidence submissions={match.submissions} />}
                 {match.adminNote && <div className="error tiny">{match.adminNote}</div>}
                 <div className="row-gap">
                   {(match.phase === 'AWAITING_ADMIN' || match.phase === 'DISPUTED') && (
@@ -146,6 +141,12 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                       onClick={() =>
                         setDialog({
                           title: 'Решить спор',
+                          info:
+                            match.submissions.length > 0 ? (
+                              <SubmissionsEvidence submissions={match.submissions} />
+                            ) : (
+                              <p className="muted small">Капитаны не приложили результаты и скриншоты.</p>
+                            ),
                           fields: [
                             { key: 'ct', label: 'Счёт CT', value: '9', type: 'number' },
                             { key: 't', label: 'Счёт T', value: '6', type: 'number' },
@@ -516,6 +517,30 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                       Отменить
                     </button>
                   )}
+                  {(tournament.status === 'COMPLETED' || tournament.status === 'CANCELLED') && (
+                    <button
+                      className="btn btn-small btn-danger"
+                      onClick={() =>
+                        setDialog({
+                          title: 'Удалить турнир',
+                          fields: [{ key: 'confirm', label: 'Введите «да» для подтверждения', value: '' }],
+                          submitLabel: 'Удалить',
+                          onSubmit: ({ confirm }) => {
+                            if (confirm.trim().toLowerCase() !== 'да') {
+                              setNotice('Отменено: введите «да»');
+                              return;
+                            }
+                            void run(async () => {
+                              await api.adminDeleteTournament(tournament.id);
+                              await load();
+                            }, 'Турнир удалён');
+                          },
+                        })
+                      }
+                    >
+                      Удалить
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -641,6 +666,35 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
           }
         />
       )}
+    </div>
+  );
+}
+
+/** Счёт и скриншоты обоих капитанов (для карточки матча и окна решения спора). */
+function SubmissionsEvidence({ submissions }: { submissions: AdminMatchView['submissions'] }) {
+  return (
+    <div className="submissions">
+      {submissions.map((s, index) => (
+        <div key={index} className="submission-row">
+          <div className="row-between">
+            <span className="small">
+              <strong>{s.nickname}</strong>
+              {s.isCaptain && <span title="Капитан"> 👑</span>}
+              <span className="muted"> · {s.side.toUpperCase()}</span>
+            </span>
+            <span className="small">
+              CT {s.ctScore} : {s.tScore} T
+            </span>
+          </div>
+          {s.uploadUrl ? (
+            <a href={s.uploadUrl} target="_blank" rel="noreferrer" className="shot-link" title="Открыть скриншот">
+              <img src={s.uploadUrl} alt={`Скриншот ${s.nickname}`} className="submission-shot" />
+            </a>
+          ) : (
+            <span className="muted tiny">Скриншот не приложен</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

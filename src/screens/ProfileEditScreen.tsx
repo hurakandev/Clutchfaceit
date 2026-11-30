@@ -1,7 +1,7 @@
 // Кастомизация профиля: аватар, баннер (в т.ч. анимированные GIF), описание (ТЗ п. 5.1).
 import { useState } from 'react';
 import { api } from '../api';
-import type { MeView } from '../types';
+import type { MeView, MyUploadView } from '../types';
 import { Card, ScreenHeader } from '../components/ui';
 
 export default function ProfileEditScreen({
@@ -21,6 +21,18 @@ export default function ProfileEditScreen({
   const [bannerPreview, setBannerPreview] = useState<string | null>(me.bannerUrl);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [myBanners, setMyBanners] = useState<MyUploadView[]>([]);
+  const [bannerPickerOpen, setBannerPickerOpen] = useState(false);
+
+  async function openBannerPicker() {
+    setError(null);
+    try {
+      setMyBanners((await api.myUploads('BANNER')).uploads);
+      setBannerPickerOpen(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось загрузить список фото');
+    }
+  }
 
   const NICKNAME_LIMIT = 3;
   const nicknameChangesLeft = Math.max(0, NICKNAME_LIMIT - me.nicknameChanges);
@@ -122,12 +134,45 @@ export default function ProfileEditScreen({
               onChange={(e) => void pickFile('BANNER', e.target.files?.[0] ?? null)}
             />
           </label>
+          <button className="btn btn-small" onClick={() => void openBannerPicker()}>
+            Из загруженных
+          </button>
           {bannerUploadId && (
             <button className="btn btn-small btn-danger" onClick={() => { setBannerUploadId(null); setBannerPreview(null); }}>
               Удалить
             </button>
           )}
         </div>
+        {bannerPickerOpen && (
+          <div className="upload-picker">
+            <div className="row-between">
+              <span className="muted small">Ваши загруженные изображения</span>
+              <button className="btn btn-small" onClick={() => setBannerPickerOpen(false)}>
+                Закрыть
+              </button>
+            </div>
+            {myBanners.length === 0 ? (
+              <p className="muted tiny">Пока нет ранее загруженных изображений.</p>
+            ) : (
+              <div className="upload-grid">
+                {myBanners.map((upload) => (
+                  <button
+                    key={upload.id}
+                    className={`upload-thumb${bannerUploadId === upload.id ? ' selected' : ''}`}
+                    onClick={() => {
+                      setBannerUploadId(upload.id);
+                      setBannerPreview(upload.url);
+                      setBannerPickerOpen(false);
+                    }}
+                    title="Использовать как баннер"
+                  >
+                    <img src={upload.url} alt="загруженное" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
       <Card head="Никнейм">

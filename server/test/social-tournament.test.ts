@@ -425,3 +425,133 @@ test('Админ-панель: санкции блокируют Ranked, рол�
 
   await h.stop();
 });
+
+test('Мои загрузки: список уже загруженных фото и фильтр по kind (только баннеры)', async () => {
+  const h = await harness();
+  const me = await h.login('shotter');
+  const other = await h.login('stranger');
+
+  const banner = await h.req('POST', '/uploads', {
+    token: me.token,
+    ...multipart({ kind: 'BANNER' }, { filename: 'banner.png', mime: 'image/png', bytes: PNG }),
+  });
+  assert.equal(banner.status, 200, JSON.stringify(banner.data));
+
+  const bannersOnly = await h.req('GET', '/uploads/my?kind=BANNER', { token: me.token });
+  assert.equal(bannersOnly.status, 200);
+  assert.equal(bannersOnly.data.uploads.length, 1);
+  assert.equal(bannersOnly.data.uploads[0].kind, 'BANNER');
+  assert.equal(bannersOnly.data.uploads[0].id, banner.data.upload.id);
+  assert.match(bannersOnly.data.uploads[0].url, /\/uploads\/up_.*\?token=/);
+
+  const avatarsOnly = await h.req('GET', '/uploads/my?kind=AVATAR', { token: me.token });
+  assert.equal(avatarsOnly.status, 200);
+  assert.equal(avatarsOnly.data.uploads.length, 0, 'фильтр по kind отсекает другие файлы');
+
+  const all = await h.req('GET', '/uploads/my', { token: me.token });
+  assert.equal(all.data.uploads.length, 1);
+
+  const others = await h.req('GET', '/uploads/my', { token: other.token });
+  assert.equal(others.status, 200);
+  assert.equal(others.data.uploads.length, 0, 'чужие файлы не отдаются');
+
+  const unauthenticated = await h.req('GET', '/uploads/my');
+  assert.equal(unauthenticated.status, 401);
+
+  await h.stop();
+});
+
+test('Удаление турнира: только админ и только завершённые/отменённые', async () => {
+  const h = await harness();
+  const player = await h.login('wannabe');
+
+  const created = await h.req('POST', '/admin/tournaments', {
+    admin: true,
+    body: { title: 'Cup To Delete', capacity: 4, prizeAmount: 1000, startsAt: 1_700_100_000_000 },
+  });
+  assert.equal(created.status, 200, JSON.stringify(created.data));
+  const id: string = created.data.tournament.id;
+
+  const byPlayer = await h.req('DELETE', `/admin/tournaments/${id}`, { token: player.token });
+  assert.equal(byPlayer.status, 403, 'обычный игрок не может удалять');
+
+  const active = await h.req('DELETE', `/admin/tournaments/${id}`, { admin: true });
+  assert.equal(active.status, 409, 'незавершённый турнир удалить нельзя');
+  assert.equal(active.data.code, 'BAD_STATUS');
+
+  const cancelled = await h.req('POST', `/admin/tournaments/${id}/cancel`, { admin: true, body: { reason: 'test' } });
+  assert.equal(cancelled.status, 200);
+  const removed = await h.req('DELETE', `/admin/tournaments/${id}`, { admin: true });
+  assert.equal(removed.status, 200);
+
+  const list = await h.req('GET', '/admin/tournaments', { admin: true });
+  assert.equal(list.data.tournaments.length, 0, 'турнир удалён из списка');
+  const gone = await h.req('GET', `/tournaments/${id}`);
+  assert.equal(gone.status, 404);
+
+  await h.stop();
+});
+
+test('Админ-матчи: сабмиты капитанов со стороной и превью скриншота в споре', async () => {
+  const h = await harness();
+  const players: { token: string; id: string }[] = [];
+  for (let i = 0; i < 10; i++) players.push(await h.login(`dispute${i}`));
+  for (const player of players) {
+    await h.req('POST', '/matchmaking/search', { token: player.token, body: { mode: '5v5' } });
+  }
+  const state = await h.req('GET', '/state', { token: players[0].token });
+  const matchId: string = state.data.match.id;
+  for (const player of players) await h.req('POST', `/matches/${matchId}/accept`, { token: player.token });
+  h.advance(15_001);
+  h.advance(15_001);
+  h.advance(15_001);
+  const room = await h.req('GET', '/state', { token: players[0].token });
+  const byId = new Map(players.map((p) => [p.id, p.token]));
+  await h.req('POST', `/matches/${matchId}/room`, {
+    token: byId.get(room.data.match.hostUserId),
+    body: { code: 'CLUTCH-4242' },
+  });
+
+  const ctCaptain = room.data.match.sides.ct.find((p: { isCaptain: boolean }) => p.isCaptain);
+  const tCaptain = room.data.match.sides.t.find((p: { isCaptain: boolean }) => p.isCaptain);
+  assert.ok(ctCaptain && tCaptain);
+
+  // Капитан CT прикладывает скриншот к результату.
+  const shot = await h.req('POST', '/uploads', {
+    token: byId.get(ctCaptain.userId),
+    ...multipart({ kind: 'RESULT' }, { filename: 'score.png', mime: 'image/png', bytes: PNG }),
+  });
+  assert.equal(shot.status, 200, JSON.stringify(shot.data));
+
+  await h.req('POST', `/matches/${matchId}/result`, {
+    token: byId.get(ctCaptain.userId),
+    body: { won: true, ourScore: 9, theirScore: 3, uploadId: shot.data.upload.id },
+  });
+  await h.req('POST', `/matches/${matchId}/result`, {
+    token: byId.get(tCaptain.userId),
+    body: { won: true, ourScore: 9, theirScore: 5 },
+  });
+  const disputed = await h.req('GET', '/state', { token: players[0].token });
+  assert.equal(disputed.data.match.phase, 'DISPUTED');
+
+  const list = await h.req('GET', '/admin/matches', { admin: true });
+  const match = list.data.matches.find((m: { id: string }) => m.id === matchId);
+  assert.ok(match, 'спорный матч есть в админ-списке');
+  assert.equal(match.submissions.length, 2);
+
+  const withShot = match.submissions.find((s: { uploadUrl: string | null }) => !!s.uploadUrl);
+  assert.ok(withShot, 'у сабмита со скриншотом есть превью-ссылка');
+  assert.equal(withShot.side, 'ct');
+  assert.equal(withShot.isCaptain, true);
+  assert.match(withShot.uploadUrl, /\/uploads\/up_/);
+  assert.ok(withShot.uploadUrl.includes('token='), 'ссылка подписана токеном');
+
+  for (const s of match.submissions) {
+    assert.ok(s.nickname, 'у сабмита есть ник капитана');
+    assert.ok(['ct', 't'].includes(s.side), 'у сабмита есть сторона');
+    assert.equal(typeof s.ctScore, 'number');
+    assert.equal(typeof s.tScore, 'number');
+  }
+
+  await h.stop();
+});

@@ -156,6 +156,25 @@ export class TournamentService {
     return tournament;
   }
 
+  /** Удаление турнира из списка: только завершённые или отменённые (права проверяются в маршруте). */
+  remove(actor: User, id: string): void {
+    const tournament = this.get(id);
+    if (tournament.status !== 'COMPLETED' && tournament.status !== 'CANCELLED') {
+      throw conflict('BAD_STATUS', 'Удалять можно только завершённые или отменённые турниры.');
+    }
+    this.db.tournaments = this.db.tournaments.filter((t) => t.id !== id);
+    this.db.tournamentEntries = this.db.tournamentEntries.filter((e) => e.tournamentId !== id);
+    this.db.tournamentMatches = this.db.tournamentMatches.filter((m) => m.tournamentId !== id);
+    this.ctx.audit({
+      actorId: actor.id,
+      action: 'tournament.delete',
+      targetType: 'tournament',
+      targetId: id,
+      meta: { title: tournament.title, status: tournament.status },
+    });
+    this.ctx.changed();
+  }
+
   register(userId: string, id: string): TournamentEntry {
     const tournament = this.get(id);
     if (tournament.status !== 'REGISTRATION OPEN') throw conflict('BAD_STATUS', 'Регистрация закрыта.');

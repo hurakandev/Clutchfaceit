@@ -88,31 +88,33 @@ export default function TournamentsScreen({ meId }: { meId: string }) {
         const full = tournament.registered >= tournament.capacity;
         return (
           <Card key={tournament.id} className="tour-card" head={<span className="tour-title">{tournament.title}</span>} action={<Chip>{tournament.mode}</Chip>}>
-            <div className="tour-meta">
-              <span className="accent">{prizeLabel(tournament)}</span>
-              <span className="muted small">{formatDate(tournament.startsAt)}</span>
-            </div>
-            <div className="muted small">
-              {tournament.status} · {tournament.registered}/{tournament.capacity} · Round Robin
-              {tournament.status !== 'COMPLETED' && tournament.status !== 'CANCELLED' && (
-                <span className="chip accent-chip" style={{ marginLeft: 6 }}>
-                  {countdownLabel(tournament.startsAt, now)}
-                </span>
-              )}
-            </div>
-            <div className="row-gap">
-              <button className="btn btn-small" onClick={() => void openDetail(tournament.id)}>
-                Сетка и итоги
-              </button>
-              {open && (
-                <button
-                  className={registered || full ? 'btn btn-small btn-done' : 'btn btn-small btn-primary'}
-                  disabled={!registered && full}
-                  onClick={() => void toggleRegistration(tournament, registered)}
-                >
-                  {registered ? 'ВЫ ЗАРЕГИСТРИРОВАНЫ' : full ? 'МЕСТ НЕТ' : 'ЗАРЕГИСТРИРОВАТЬСЯ'}
+            <div className="tour-foot">
+              <div className="tour-meta">
+                <span className="accent">{prizeLabel(tournament)}</span>
+                <span className="muted small">{formatDate(tournament.startsAt)}</span>
+              </div>
+              <div className="muted small">
+                {tournament.status} · {tournament.registered}/{tournament.capacity} · Round Robin
+                {tournament.status !== 'COMPLETED' && tournament.status !== 'CANCELLED' && (
+                  <span className="chip accent-chip" style={{ marginLeft: 6 }}>
+                    {countdownLabel(tournament.startsAt, now)}
+                  </span>
+                )}
+              </div>
+              <div className="row-gap">
+                <button className="btn btn-small" onClick={() => void openDetail(tournament.id)}>
+                  Сетка и итоги
                 </button>
-              )}
+                {open && (
+                  <button
+                    className={registered || full ? 'btn btn-small btn-done' : 'btn btn-small btn-primary'}
+                    disabled={!registered && full}
+                    onClick={() => void toggleRegistration(tournament, registered)}
+                  >
+                    {registered ? 'ВЫ ЗАРЕГИСТРИРОВАНЫ' : full ? 'МЕСТ НЕТ' : 'ЗАРЕГИСТРИРОВАТЬСЯ'}
+                  </button>
+                )}
+              </div>
             </div>
           </Card>
         );

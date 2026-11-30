@@ -565,6 +565,25 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     };
   });
 
+  // Список загрузок текущего игрока (для выбора уже загруженных фото, напр. баннер).
+  router.add('GET', '/api/v1/uploads/my', (ctx) => {
+    const user = requireUser(ctx);
+    const kind = ctx.query.get('kind');
+    const uploads = store.data.uploads
+      .filter((u) => u.userId === user.id && u.deletedAt === null && (!kind || u.kind === kind))
+      .slice(-60)
+      .reverse()
+      .map((u) => ({
+        id: u.id,
+        kind: u.kind,
+        mime: u.mime,
+        size: u.size,
+        createdAt: u.createdAt,
+        url: `/api/v1/uploads/${u.id}?token=${game.uploads.sign(u.id)}`,
+      }));
+    return { uploads };
+  });
+
   router.add('GET', '/api/v1/uploads/:id', (ctx) => {
     const upload = game.uploads.get(ctx.params.id);
     // Публичные медиа профиля (аватар/баннер) отдаются без авторизации (ТЗ п. 2.4).
@@ -710,24 +729,42 @@ export function createApp(opts: AppOptions = {}): AppHandle {
   router.add('GET', '/api/v1/admin/matches', (ctx) => {
     requireStaff(ctx);
     return {
-      matches: game.adminMatches().map((m) => ({
-        id: m.id,
-        mode: m.mode,
-        phase: m.phase,
-        createdAt: m.createdAt,
-        pickedMap: m.pickedMap,
-        roomCode: m.roomCode,
-        adminNote: m.adminNote,
-        cancelReason: m.cancelReason,
-        bans: m.bans,
-        players: m.players.map((p) => ({ userId: p.userId, nickname: p.nickname, side: p.side, elo: p.elo })),
-        submissions: m.submissions.map((s) => ({
-          nickname: m.players.find((p) => p.userId === s.userId)?.nickname ?? '?',
-          ctScore: s.ctScore,
-          tScore: s.tScore,
-          uploadId: s.uploadId,
-        })),
-      })),
+      matches: game.adminMatches().map((m) => {
+        const captains = new Map<string, boolean>();
+        for (const side of ['ct', 't'] as const) {
+          const onSide = m.players.filter((p) => p.side === side);
+          const captain = onSide.reduce((best, p) => (p.elo > best.elo ? p : best), onSide[0]);
+          if (captain) captains.set(captain.userId, true);
+        }
+        return {
+          id: m.id,
+          mode: m.mode,
+          phase: m.phase,
+          createdAt: m.createdAt,
+          pickedMap: m.pickedMap,
+          roomCode: m.roomCode,
+          adminNote: m.adminNote,
+          cancelReason: m.cancelReason,
+          bans: m.bans,
+          players: m.players.map((p) => ({
+            userId: p.userId,
+            nickname: p.nickname,
+            side: p.side,
+            elo: p.elo,
+            isCaptain: captains.get(p.userId) === true,
+          })),
+          submissions: m.submissions.map((s) => ({
+            userId: s.userId,
+            nickname: m.players.find((p) => p.userId === s.userId)?.nickname ?? '?',
+            side: s.side,
+            ctScore: s.ctScore,
+            tScore: s.tScore,
+            uploadId: s.uploadId,
+            uploadUrl: s.uploadId ? `/api/v1/uploads/${s.uploadId}?token=${game.uploads.sign(s.uploadId)}` : null,
+            isCaptain: captains.get(s.userId) === true,
+          })),
+        };
+      }),
     };
   });
 
@@ -793,6 +830,13 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     return {
       tournament: game.tournaments.cancel(user, ctx.params.id, String(ctx.body?.reason ?? 'Без причины')),
     };
+  });
+
+  router.add('DELETE', '/api/v1/admin/tournaments/:id', (ctx) => {
+    const actor = staffActorId(ctx);
+    const user = game.userById(actor)!;
+    game.tournaments.remove(user, ctx.params.id);
+    return { ok: true };
   });
 
   router.add('POST', '/api/v1/admin/tournaments/:id/close-registration', (ctx) => {

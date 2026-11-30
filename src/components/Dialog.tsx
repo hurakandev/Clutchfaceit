@@ -1,4 +1,6 @@
 // Универсальная модальная форма для действий (замена window.prompt).
+import type { ReactNode } from 'react';
+
 export interface DialogFieldSpec {
   key: string;
   label: string;
@@ -10,6 +12,8 @@ export interface DialogFieldSpec {
 
 export interface DialogState {
   title: string;
+  /** Дополнительный контент над полями (например, доказательства по спору). */
+  info?: ReactNode;
   fields: DialogFieldSpec[];
   submitLabel?: string;
   onSubmit: (values: Record<string, string>) => void;
@@ -33,6 +37,7 @@ export function Dialog({
             Закрыть
           </button>
         </div>
+        {state.info && <div className="dialog-info">{state.info}</div>}
         {state.fields.map((field) => (
           <label key={field.key} className="field">
             <span>{field.label}</span>

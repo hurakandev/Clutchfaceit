@@ -411,8 +411,26 @@ export interface AdminMatchView {
   adminNote: string | null;
   cancelReason: string | null;
   bans: { map: string; side: Side; auto: boolean }[];
-  players: { userId: string; nickname: string; side: Side; elo: number }[];
-  submissions: { nickname: string; ctScore: number; tScore: number; uploadId: string | null }[];
+  players: { userId: string; nickname: string; side: Side; elo: number; isCaptain: boolean }[];
+  submissions: {
+    userId: string;
+    nickname: string;
+    side: Side;
+    ctScore: number;
+    tScore: number;
+    uploadId: string | null;
+    uploadUrl: string | null;
+    isCaptain: boolean;
+  }[];
+}
+
+export interface MyUploadView {
+  id: string;
+  kind: string;
+  mime: string;
+  size: number;
+  createdAt: number;
+  url: string;
 }
 
 export interface AuditEntryView {
