@@ -18,7 +18,6 @@ import type {
   KarmaSummaryView,
   MeView,
   Mode,
-  MyUploadView,
   PlayerProfileView,
   Snapshot,
   TournamentDetailView,
@@ -62,9 +61,23 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  // Сервер может ответить HTML-страницей (502 при холодном старте) — не падаем на JSON.parse.
+  let data: Record<string, unknown> | null = null;
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
   if (!res.ok) {
-    throw new ApiError(res.status, data?.code ?? 'ERROR', data?.message ?? 'Не удалось выполнить запрос.');
+    const message = data?.message as string | undefined;
+    throw new ApiError(
+      res.status,
+      (data?.code as string | undefined) ?? 'ERROR',
+      message ?? (text.trimStart().startsWith('<!') ? 'Сервер временно недоступен. Повторите через минуту.' : 'Не удалось выполнить запрос.'),
+    );
+  }
+  if (data === null) {
+    throw new ApiError(res.status, 'BAD_RESPONSE', 'Сервер временно недоступен. Повторите через минуту.');
   }
   return data as T;
 }
@@ -166,8 +179,6 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, data?.code ?? 'UPLOAD_FAILED', data?.message ?? 'Не удалось загрузить файл.');
     return data as { upload: { id: string; mime: string; size: number; sha256: string; phash: string; url: string } };
   },
-  myUploads: (kind: 'AVATAR' | 'BANNER') =>
-    request<{ uploads: MyUploadView[] }>('GET', `/uploads/my?kind=${kind}`),
 
   // --- турниры
   tournaments: (mode?: Mode) =>
@@ -199,7 +210,6 @@ export const api = {
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/publish`, {}),
   adminCancelTournament: (id: string, reason: string) =>
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/cancel`, { reason }),
-  adminDeleteTournament: (id: string) => request<{ ok: true }>('DELETE', `/admin/tournaments/${id}`),
   adminFinishTournament: (id: string) =>
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/finish`, {}),
   adminReportTournamentResult: (tournamentId: string, matchId: string, scoreA: number, scoreB: number, noShow = false) =>
