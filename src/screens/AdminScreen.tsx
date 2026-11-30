@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { formatDate, type Mode } from '../data';
-import type { AdminMatchView, AdminStatsView, AdminUploadView, AdminUserView, AuditEntryView, MeView, TournamentView } from '../types';
+import type { AdminMatchView, AdminSanctionView, AdminStatsView, AdminUploadView, AdminUserView, AuditEntryView, MeView, TournamentView } from '../types';
 import { Dialog, type DialogState } from '../components/Dialog';
 
-type Tab = 'stats' | 'matches' | 'users' | 'tournaments' | 'uploads' | 'audit';
+type Tab = 'stats' | 'matches' | 'users' | 'tournaments' | 'sanctions' | 'announcements' | 'uploads' | 'audit';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'stats', label: 'Сводка' },
   { id: 'matches', label: 'Матчи' },
   { id: 'users', label: 'Игроки' },
   { id: 'tournaments', label: 'Турниры' },
+  { id: 'sanctions', label: 'Санкции' },
+  { id: 'announcements', label: 'Объявления' },
   { id: 'uploads', label: 'Файлы' },
   { id: 'audit', label: 'Аудит' },
 ];
@@ -27,6 +29,8 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
   const [tournaments, setTournaments] = useState<TournamentView[]>([]);
   const [uploads, setUploads] = useState<AdminUploadView[]>([]);
   const [audit, setAudit] = useState<AuditEntryView[]>([]);
+  const [sanctions, setSanctions] = useState<AdminSanctionView[]>([]);
+  const [announceText, setAnnounceText] = useState('');
   const [createForm, setCreateForm] = useState({
     title: '',
     mode: '5v5' as Mode,
@@ -57,6 +61,7 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
       if (tab === 'tournaments') setTournaments((await api.adminTournaments()).tournaments);
       if (tab === 'uploads') setUploads((await api.adminUploads()).uploads);
       if (tab === 'audit') setAudit((await api.adminAudit()).entries);
+      if (tab === 'sanctions') setSanctions((await api.adminSanctions()).sanctions);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось загрузить данные');
     }
@@ -283,6 +288,39 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                         Снять {sanction.level}
                       </button>
                     ))}
+                  <button
+                    className="btn btn-small"
+                    onClick={() =>
+                      setDialog({
+                        title: 'Game ID (CF Profile ID)',
+                        fields: [{ key: 'value', label: 'Новый Game ID (пусто — очистить)', value: user.cfProfileId ?? '' }],
+                        submitLabel: 'Сохранить',
+                        onSubmit: ({ value }) =>
+                          void run(() => api.adminSetGameId(user.id, value.trim() || null), 'Game ID обновлён'),
+                      })
+                    }
+                  >
+                    Game ID
+                  </button>
+                  <button
+                    className="btn btn-small"
+                    onClick={() =>
+                      setDialog({
+                        title: 'Разлогинить все устройства',
+                        fields: [{ key: 'confirm', label: 'Введите «да» для подтверждения', value: '' }],
+                        submitLabel: 'Разлогинить',
+                        onSubmit: ({ confirm }) => {
+                          if (confirm.trim().toLowerCase() !== 'да') {
+                            setNotice('Отменено: введите «да»');
+                            return;
+                          }
+                          void run(() => api.adminRevokeSessions(user.id), 'Сессии отозваны');
+                        },
+                      })
+                    }
+                  >
+                    Разлогинить
+                  </button>
                 </div>
               </div>
             ))}
@@ -481,6 +519,70 @@ export default function AdminScreen({ me, onClose }: { me: MeView; onClose: () =
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {tab === 'sanctions' && (
+          <div className="list">
+            {sanctions.length === 0 && <p className="muted small">Активных санкций нет.</p>}
+            {sanctions.map((s) => (
+              <div key={s.id} className="admin-card">
+                <div className="row-between">
+                  <span>
+                    <strong>{s.nickname}</strong> <span className="chip">{s.level}</span>
+                  </span>
+                  <span className="error tiny">{s.expiresAt ? `до ${formatDate(s.expiresAt)}` : 'бессрочно'}</span>
+                </div>
+                <div className="muted tiny">Причина: {s.reason || '—'}</div>
+                <div className="row-gap">
+                  <button
+                    className="btn btn-small"
+                    onClick={() =>
+                      setDialog({
+                        title: 'Снять санкцию',
+                        fields: [{ key: 'reason', label: 'Причина снятия', value: '' }],
+                        submitLabel: 'Снять',
+                        onSubmit: ({ reason }) =>
+                          void run(async () => {
+                            await api.adminLiftSanction(s.id, reason);
+                            await load();
+                          }, 'Санкция снята'),
+                      })
+                    }
+                  >
+                    Снять
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'announcements' && (
+          <div className="list">
+            <div className="admin-card">
+              <div className="muted small">Объявление всем игрокам (рассылка через бота)</div>
+              <label className="field">
+                <span>Текст (до 1000 символов)</span>
+                <textarea value={announceText} maxLength={1000} rows={4} onChange={(e) => setAnnounceText(e.target.value)} placeholder="Например: новый турнир стартует в субботу в 18:00" />
+              </label>
+              <button
+                className="btn btn-primary btn-block"
+                disabled={announceText.trim().length < 2}
+                onClick={() =>
+                  void run(async () => {
+                    const result = await api.adminAnnounce(announceText.trim());
+                    setAnnounceText('');
+                    setNotice(`Объявление отправлено: ${result.sent} игрокам`);
+                  })
+                }
+              >
+                ОТПРАВИТЬ ВСЕМ
+              </button>
+              <p className="muted tiny" style={{ marginTop: 8 }}>
+                Доставляется только игрокам с Telegram и уважает их настройку «Новости и турниры».
+              </p>
+            </div>
           </div>
         )}
 

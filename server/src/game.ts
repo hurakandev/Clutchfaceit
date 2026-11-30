@@ -468,8 +468,24 @@ export class Game {
   private notificationsAllowed(user: User, kind: string): boolean {
     const settings = this.userSettings(user.id);
     if (kind === 'dm') return settings.notifyMessages;
+    if (kind === 'announcement') return settings.notifyNews;
     if (Game.MATCH_KINDS.has(kind)) return settings.notifyMatches;
     return true;
+  }
+
+  /** Рассылка объявления всем игрокам с Telegram (ТЗ: announcements.send, уважает настройку «новости»). */
+  announce(text: string): number {
+    let sent = 0;
+    for (const user of this.db.users) {
+      if (user.isBot || !user.telegramId) continue;
+      this.sendMessage(user.id, 'announcement', {
+        text: `📣 ${text}`,
+        buttons: [[{ text: 'Открыть CLUTCH.GG', action: 'open' }]],
+      });
+      sent += 1;
+    }
+    this.changed();
+    return sent;
   }
 
   /** Настройки пользователя (с значениями по умолчанию). */
@@ -1530,6 +1546,52 @@ export class Game {
     return user;
   }
 
+  /** Отзыв всех сессий игрока (ТЗ: players.sessions.revoke — «выйти со всех устройств»). */
+  revokeUserSessions(actorId: string, userId: string): number {
+    const user = this.requireUser(userId);
+    if (user.role === 'OWNER' && actorId !== userId) {
+      throw forbidden('OWNER_PROTECTED', 'Нельзя отозвать сессии OWNER.');
+    }
+    const before = this.db.sessions.length;
+    this.db.sessions = this.db.sessions.filter((s) => s.userId !== userId);
+    const revoked = before - this.db.sessions.length;
+    this.audit({ actorId, action: 'players.sessions.revoke', targetType: 'user', targetId: userId, meta: { revoked } });
+    this.changed();
+    return revoked;
+  }
+
+  /** Смена Game ID (CF Profile ID) игроком персонала (ТЗ: players.gameid.change). */
+  setCfProfileId(actorId: string, userId: string, value: string | null): User {
+    const user = this.requireUser(userId);
+    const next = value?.trim() || null;
+    if (next) {
+      const taken = this.db.users.some((u) => u.id !== userId && u.cfProfileId === next);
+      if (taken) throw conflict('GAMEID_TAKEN', 'Этот Game ID уже занят.');
+    }
+    user.cfProfileId = next;
+    this.audit({ actorId, action: 'players.gameid.change', targetType: 'user', targetId: userId, meta: { value: next } });
+    this.changed();
+    return user;
+  }
+
+  /** Активные санкции с никами игроков (для админ-панели). */
+  activeSanctions() {
+    const now = this.now();
+    return this.db.sanctions
+      .filter((s) => s.status === 'ACTIVE' && (s.expiresAt === null || s.expiresAt > now))
+      .map((s) => ({
+        id: s.id,
+        userId: s.userId,
+        nickname: this.userById(s.userId)?.nickname ?? '—',
+        level: s.level,
+        reason: s.reason,
+        issuedBy: s.issuedBy,
+        startsAt: s.startsAt,
+        expiresAt: s.expiresAt,
+      }))
+      .sort((a, b) => b.startsAt - a.startsAt);
+  }
+
   adminStats() {
     const now = this.now();
     const activeSanctionCount = this.db.sanctions.filter(
@@ -1568,6 +1630,7 @@ export class Game {
         id: u.id,
         nickname: u.nickname,
         telegramId: u.telegramId,
+        cfProfileId: u.cfProfileId,
         role: u.role,
         isBot: u.isBot,
         elo: u.elo,

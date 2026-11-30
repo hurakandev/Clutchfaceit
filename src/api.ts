@@ -1,5 +1,6 @@
 import type {
   AdminMatchView,
+  AdminSanctionView,
   AdminStatsView,
   AdminUploadView,
   AdminUserView,
@@ -211,6 +212,12 @@ export const api = {
     request<{ sanction: { id: string } }>('POST', `/admin/sanctions/${sanctionId}/lift`, { reason }),
   adminSetRole: (userId: string, role: string) =>
     request<{ user: { id: string; role: string } }>('POST', `/admin/users/${userId}/role`, { role }),
+  adminRevokeSessions: (userId: string) =>
+    request<{ revoked: number }>('POST', `/admin/users/${userId}/revoke-sessions`, {}),
+  adminSetGameId: (userId: string, value: string | null) =>
+    request<{ me: MeView }>('POST', `/admin/users/${userId}/gameid`, { value }),
+  adminSanctions: () => request<{ sanctions: AdminSanctionView[] }>('GET', '/admin/sanctions'),
+  adminAnnounce: (text: string) => request<{ sent: number }>('POST', '/admin/announcements', { text }),
   adminResolveMatch: (matchId: string, ctScore: number, tScore: number, reason: string) =>
     request<{ ok: true }>('POST', `/admin/matches/${matchId}/resolve`, { ctScore, tScore, reason }),
   adminCancelMatch: (matchId: string, reason: string) =>

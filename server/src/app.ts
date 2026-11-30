@@ -682,6 +682,31 @@ export function createApp(opts: AppOptions = {}): AppHandle {
     return { user: { id: game.setRole(actor, ctx.params.id, role).id, role } };
   });
 
+  router.add('POST', '/api/v1/admin/users/:id/revoke-sessions', (ctx) => {
+    const actor = staffActorId(ctx);
+    return { revoked: game.revokeUserSessions(actor, ctx.params.id) };
+  });
+
+  router.add('POST', '/api/v1/admin/users/:id/gameid', (ctx) => {
+    const actor = staffActorId(ctx);
+    const value = ctx.body?.value === null || ctx.body?.value === undefined ? null : String(ctx.body.value);
+    return { me: game.snapshot(game.setCfProfileId(actor, ctx.params.id, value).id).me };
+  });
+
+  router.add('GET', '/api/v1/admin/sanctions', (ctx) => {
+    requireStaff(ctx);
+    return { sanctions: game.activeSanctions() };
+  });
+
+  router.add('POST', '/api/v1/admin/announcements', (ctx) => {
+    const actor = staffActorId(ctx);
+    const text = String(ctx.body?.text ?? '').trim();
+    if (!text || text.length > 1000) throw badRequest('BAD_TEXT', 'Текст объявления: 1–1000 символов.');
+    const sent = game.announce(text);
+    game.audit({ actorId: actor, action: 'announcements.send', targetType: 'system', targetId: 'broadcast', meta: { recipients: sent } });
+    return { sent };
+  });
+
   router.add('GET', '/api/v1/admin/matches', (ctx) => {
     requireStaff(ctx);
     return {

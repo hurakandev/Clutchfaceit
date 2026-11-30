@@ -378,6 +378,7 @@ export interface AdminUserView {
   id: string;
   nickname: string;
   telegramId: string | null;
+  cfProfileId: string | null;
   role: 'PLAYER' | 'MODERATOR' | 'ADMIN' | 'OWNER';
   isBot: boolean;
   elo: number;
@@ -387,6 +388,17 @@ export interface AdminUserView {
   online: boolean;
   createdAt: number;
   sanctions: { id: string; level: string; reason: string; status: string; expiresAt: number | null }[];
+}
+
+export interface AdminSanctionView {
+  id: string;
+  userId: string;
+  nickname: string;
+  level: string;
+  reason: string;
+  issuedBy: string;
+  startsAt: number;
+  expiresAt: number | null;
 }
 
 export interface AdminMatchView {
