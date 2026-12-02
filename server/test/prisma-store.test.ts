@@ -3,7 +3,7 @@ import test from 'node:test';
 import { PrismaStore } from '../src/store/prisma-store';
 import { emptyDb, type Db } from '../src/types';
 
-/** Простейший in-memory двойник Prisma-клиента. */
+/** Простейший in-memory двойник Prisma 8-клиента (db.orm.public.<Model>, transaction). */
 function fakeClient() {
   const tables = new Map<string, Map<string, any>>();
   const writes = { upsert: 0, deleteMany: 0, transactions: 0 };
@@ -12,18 +12,7 @@ function fakeClient() {
     if (!tables.has(name)) tables.set(name, new Map());
     return tables.get(name)!;
   };
-
-  const delegate = (name: string) => ({
-    findMany: async () => [...table(name).values()].map((row) => ({ ...row })),
-    upsert: ({ where, create }: { where: { id: string }; create: any }) => {
-      writes.upsert += 1;
-      return { kind: 'upsert', name, id: where.id, create };
-    },
-    deleteMany: ({ where }: { where: { id: string } }) => {
-      writes.deleteMany += 1;
-      return { kind: 'delete', name, id: where.id };
-    },
-  });
+  const pascal = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 
   const models = [
     'user',
@@ -44,19 +33,40 @@ function fakeClient() {
     'auditLogEntry',
   ];
 
+  const makeOrm = (orm: any) => {
+    for (const model of models) {
+      const key = pascal(model);
+      orm.public[key] = {
+        all: async () => [...table(model).values()].map((row) => ({ ...row })),
+        upsert: ({ create }: { create: any }) => {
+          writes.upsert += 1;
+          table(model).set(create.id, create);
+          return { id: create.id };
+        },
+        whereUnique: ({ id }: { id: string }) => ({
+          delete: async () => {
+            writes.deleteMany += 1;
+            table(model).delete(id);
+            return { id };
+          },
+        }),
+      };
+    }
+  };
+
   const client: any = {
-    $transaction: async (operations: any[]) => {
+    orm: { public: {} },
+    transaction: async (fn: (tx: any) => Promise<void>) => {
       writes.transactions += 1;
-      for (const operation of operations) {
-        if (operation.kind === 'upsert') table(operation.name).set(operation.id, operation.create);
-        if (operation.kind === 'delete') table(operation.name).delete(operation.id);
-      }
+      const tx = { orm: { public: {} } };
+      makeOrm(tx.orm);
+      await fn(tx);
     },
-    $disconnect: async () => undefined,
+    close: async () => undefined,
     __tables: tables,
     __writes: writes,
   };
-  for (const model of models) client[model] = delegate(model);
+  makeOrm(client.orm);
   return client;
 }
 

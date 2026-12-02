@@ -1,13 +1,18 @@
 import { createRequire } from 'node:module';
+import pg from 'pg';
 import { emptyDb, type Db } from '../types';
 import type { Persistence } from './persistence';
+import postgres from '@prisma/orm-postgres/runtime';
+import { contractFromJson } from '@prisma/orm-postgres/static';
+import type { Contract } from '../../../src/prisma/contract.d';
+import contractJson from '../../../src/prisma/contract.json' with { type: 'json' };
 
 const require = createRequire(import.meta.url);
 
-/** Проверка: доступен ли сгенерированный Prisma-клиент. */
+/** Проверка: доступен ли Prisma 8 runtime (PostgreSQL). */
 export function prismaAvailable(): boolean {
   try {
-    require.resolve('@prisma/client');
+    require.resolve('@prisma/orm-postgres');
     return true;
   } catch {
     return false;
@@ -480,12 +485,18 @@ export class PrismaStore implements Persistence<Db> {
 
   constructor(private readonly options: PrismaStoreOptions) {}
 
+  /** Обращение к модели Prisma 8: db.orm.public.<Model> (модель — PascalCase). */
+  private modelOf(client: any, model: string): any {
+    const name = model.charAt(0).toUpperCase() + model.slice(1);
+    return client.orm.public[name];
+  }
+
   async init(): Promise<void> {
     this.client = this.options.clientFactory
       ? await this.options.clientFactory()
       : await this.createPrismaClient();
     for (const spec of COLLECTIONS) {
-      const rows: any[] = await this.client[spec.model].findMany();
+      const rows: any[] = await this.modelOf(this.client, spec.model).all();
       (this.data as unknown as Record<string, unknown>)[spec.key as string] = rows.map(spec.fromRow);
       for (const row of rows) {
         this.hashes.set(`${spec.key}:${row.id}`, serialize(spec.toRow(spec.fromRow(row))));
@@ -494,28 +505,20 @@ export class PrismaStore implements Persistence<Db> {
   }
 
   private async createPrismaClient(): Promise<any> {
-    const clientPath = process.env.PRISMA_CLIENT_PATH ?? '../generated/prisma/client.js';
-    const generated: any = await import(clientPath);
-    const adapterModule: any = await import('@prisma/adapter-pg');
-    const PrismaClientCtor = generated.PrismaClient ?? generated.default?.PrismaClient ?? generated.default;
-    const AdapterCtor = adapterModule.PrismaPg ?? adapterModule.default;
+    // Prisma 8: клиент из эмитированного контракта + pg-пул.
+    // Снимаем sslmode (иначе pg трактует require как verify-full) и подключаемся
+    // с rejectUnauthorized:false — как Prisma Compute/Aiven (самоподписанный сертификат).
     const url = new URL(this.options.url);
-    const ssl =
-      process.env.MYSQL_SSL === '1' ||
-      url.searchParams.get('sslmode') === 'require' ||
-      url.searchParams.get('sslmode') === 'verify-ca' ||
-      url.searchParams.get('sslmode') === 'verify-full';
-    // pg сам парсит sslmode из строки и включает строгую проверку сертификата —
-    // убираем параметр, чтобы управлять проверкой через опцию ssl ниже.
     url.searchParams.delete('sslmode');
-    const adapter = new AdapterCtor({
+    const pool = new pg.Pool({
       connectionString: url.toString(),
-      ssl: ssl ? { rejectUnauthorized: false } : undefined,
-      // Чтобы старт не висел вечно при недоступной БД (Render убивает контейнер по SIGTERM),
-      // даём 15 секунд на подключение и падаем с явной ошибкой в логах.
+      ssl: { rejectUnauthorized: false },
       connectionTimeoutMillis: 15_000,
     });
-    return new PrismaClientCtor({ adapter });
+    return postgres({
+      contract: contractFromJson<Contract>(contractJson),
+      pg: pool,
+    });
   }
 
   touch(): void {
@@ -537,7 +540,7 @@ export class PrismaStore implements Persistence<Db> {
 
   async close(): Promise<void> {
     await this.flush();
-    if (this.client?.$disconnect) await this.client.$disconnect();
+    if (this.client?.close) await this.client.close();
   }
 
   /** Построчная синхронизация: пишем только изменённые и удалённые записи. */
@@ -545,7 +548,7 @@ export class PrismaStore implements Persistence<Db> {
     if (!this.client) return;
     this.syncing = this.syncing.then(async () => {
       const pendingHashes = new Map<string, string | null>();
-      const operations: any[] = [];
+      const jobs: { model: string; row?: Record<string, unknown>; id?: string }[] = [];
 
       for (const spec of COLLECTIONS) {
         const entities = (this.data[spec.key] as unknown as any[]) ?? [];
@@ -557,7 +560,7 @@ export class PrismaStore implements Persistence<Db> {
           const hash = serialize(row);
           const key = `${String(spec.key)}:${id}`;
           if (this.hashes.get(key) === hash) continue;
-          operations.push(this.client[spec.model].upsert({ where: { id }, create: row, update: row }));
+          jobs.push({ model: spec.model, row });
           pendingHashes.set(key, hash);
         }
         for (const key of [...this.hashes.keys()]) {
@@ -565,14 +568,21 @@ export class PrismaStore implements Persistence<Db> {
           if (key.slice(0, separator) !== String(spec.key)) continue;
           const id = key.slice(separator + 1);
           if (seen.has(id)) continue;
-          operations.push(this.client[spec.model].deleteMany({ where: { id } }));
+          jobs.push({ model: spec.model, id });
           pendingHashes.set(key, null);
         }
       }
 
-      if (!operations.length) return;
-      for (let i = 0; i < operations.length; i += 200) {
-        await this.client.$transaction(operations.slice(i, i + 200));
+      if (!jobs.length) return;
+      for (let i = 0; i < jobs.length; i += 200) {
+        const chunk = jobs.slice(i, i + 200);
+        await this.client.transaction(async (tx: any) => {
+          for (const job of chunk) {
+            const m = this.modelOf(tx, job.model);
+            if (job.row) await m.upsert({ create: job.row, update: job.row });
+            else await m.whereUnique({ id: job.id }).delete();
+          }
+        });
       }
       for (const [key, hash] of pendingHashes) {
         if (hash === null) this.hashes.delete(key);

@@ -1,1 +1,0 @@
-ALTER TABLE "users" ADD COLUMN "nicknameChanges" INTEGER NOT NULL DEFAULT 0;
