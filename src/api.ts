@@ -18,6 +18,7 @@ import type {
   KarmaSummaryView,
   MeView,
   Mode,
+  MyUploadView,
   PlayerProfileView,
   Snapshot,
   TournamentDetailView,
@@ -179,6 +180,8 @@ export const api = {
     if (!res.ok) throw new ApiError(res.status, data?.code ?? 'UPLOAD_FAILED', data?.message ?? 'Не удалось загрузить файл.');
     return data as { upload: { id: string; mime: string; size: number; sha256: string; phash: string; url: string } };
   },
+  myUploads: (kind: 'AVATAR' | 'BANNER') =>
+    request<{ uploads: MyUploadView[] }>('GET', `/uploads/my?kind=${kind}`),
 
   // --- турниры
   tournaments: (mode?: Mode) =>
@@ -210,6 +213,7 @@ export const api = {
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/publish`, {}),
   adminCancelTournament: (id: string, reason: string) =>
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/cancel`, { reason }),
+  adminDeleteTournament: (id: string) => request<{ ok: true }>('DELETE', `/admin/tournaments/${id}`),
   adminFinishTournament: (id: string) =>
     request<{ tournament: TournamentView }>('POST', `/admin/tournaments/${id}/finish`, {}),
   adminReportTournamentResult: (tournamentId: string, matchId: string, scoreA: number, scoreB: number, noShow = false) =>
