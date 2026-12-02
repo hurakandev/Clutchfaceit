@@ -1,4 +1,5 @@
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DEFAULT_DURATIONS, type AppOptions, type Config, type Durations } from './config';
@@ -1023,6 +1024,58 @@ export function createApp(opts: AppOptions = {}): AppHandle {
 
   // -------------------------------------------------------------- сервер
 
+  /** Раздача фронтенда (Mini App) из dist/ — чтобы один сервис отдавал и API, и сайт. */
+  function serveFrontend(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): boolean {
+    const distDir = process.env.FRONTEND_DIST || path.join(process.cwd(), 'dist');
+    const root = path.resolve(distDir);
+    let rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    if (!rel || rel.endsWith('/')) rel += 'index.html';
+    const file = path.resolve(root, rel);
+    if (file !== root && !file.startsWith(root + path.sep)) {
+      res.writeHead(403);
+      res.end();
+      return true;
+    }
+    if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+      const ext = path.extname(file).slice(1).toLowerCase();
+      const mime =
+        ext === 'js'
+          ? 'text/javascript'
+          : ext === 'css'
+            ? 'text/css'
+            : ext === 'html'
+              ? 'text/html'
+              : ext === 'svg'
+                ? 'image/svg+xml'
+                : ext === 'png'
+                  ? 'image/png'
+                  : ext === 'jpg' || ext === 'jpeg'
+                    ? 'image/jpeg'
+                    : ext === 'webp'
+                      ? 'image/webp'
+                      : ext === 'gif'
+                        ? 'image/gif'
+                        : ext === 'woff2'
+                          ? 'font/woff2'
+                          : ext === 'json'
+                            ? 'application/json'
+                            : 'application/octet-stream';
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Cache-Control': ext === 'html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+      });
+      res.end(fs.readFileSync(file));
+      return true;
+    }
+    const index = path.join(root, 'index.html');
+    if (fs.existsSync(index)) {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(fs.readFileSync(index));
+      return true;
+    }
+    return false;
+  }
+
   const server = http.createServer(async (req, res) => {
     const requestId = newId('req');
     const origin = req.headers.origin;
@@ -1042,6 +1095,10 @@ export function createApp(opts: AppOptions = {}): AppHandle {
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
       const matched = router.match(req.method ?? 'GET', url.pathname);
       if (!matched) {
+        // Mini App: отдаём собранный фронт (SPA-fallback на index.html).
+        if (req.method === 'GET' && !url.pathname.startsWith('/api/')) {
+          if (serveFrontend(req, res, url.pathname)) return;
+        }
         json(res, 404, errorBody(404, 'ROUTE_NOT_FOUND', 'Маршрут не найден.', requestId));
         return;
       }
